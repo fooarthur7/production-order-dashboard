@@ -2,12 +2,26 @@
   "name": "production-order-dashboard",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "Production order dashboard for manufacturing managers, built with Vue 3, Express and SQLite.",
   "workspaces": [
     "client",
     "server"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.18.0 || >=24.0.0"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint .",
+    "db:seed": "npm run db:seed --workspace server --"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
   }
 }

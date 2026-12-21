@@ -2,5 +2,20 @@
   "name": "@production-orders/server",
   "version": "0.1.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc -p tsconfig.build.json",
+    "db:seed": "tsx --env-file-if-exists=../.env src/db/seed.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
 }

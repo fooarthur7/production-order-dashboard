@@ -30,6 +30,12 @@ server/   REST API, business rules and database access
 docs/     Architecture notes and supporting documentation
 ```
 
+## Database
+
+From the repository root, run `npm run db:seed` to add 30 sample orders to an empty database.
+Use `npm run db:seed -- --count 5000` for a larger dataset.
+To delete existing orders and replace them with samples, run `npm run db:seed -- --reset --count 30`.
+
 ## Development workflow
 
 Each part is built on its own branch and merged into `main` through a pull request after its tests pass.
