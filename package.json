@@ -1,0 +1,13 @@
+{
+  "name": "production-order-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Production order dashboard for manufacturing managers, built with Vue 3, Express and SQLite.",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
