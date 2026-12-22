@@ -115,6 +115,32 @@ it('loads the last remaining page without taking focus back', async () => {
   expect(document.activeElement).toBe(button('All'))
 })
 
+it.each(['Next', 'Retry', 'Show all orders'])('restores focus when Safari leaves focus elsewhere on %s', async label => {
+  await visit(list([pending], 1, 21))
+  if (label !== 'Next') {
+    fetchMock.mockResolvedValueOnce(label === 'Retry' ? failure() : list([]))
+    await click('Completed')
+  }
+
+  const heading = get('#orders-heading')
+  const scroll = vi.fn()
+  heading.scrollIntoView = scroll
+  const respond = delay()
+  button('New order').focus()
+  button(label).click()
+  await nextTick()
+  expect(document.activeElement).toBe(button('New order'))
+  respond(label === 'Next' ? list([pending], 2, 21) : list())
+  await flushPromises()
+
+  if (label === 'Next') {
+    expect(document.activeElement).toBe(heading)
+    expect(scroll).toHaveBeenCalledTimes(1)
+  } else {
+    expect(document.activeElement).toBe(label === 'Retry' ? get('[aria-label="Order summary"]') : button('All'))
+  }
+})
+
 it('shows the filtered empty state and clears the filter', async () => {
   const view = await visit()
   fetchMock.mockResolvedValueOnce(list([])).mockResolvedValueOnce(list())
@@ -190,6 +216,7 @@ async function openForm() {
   const trigger = await click('New order')
   expect(get('form').hasAttribute('novalidate')).toBe(true)
   expect(get('#dueDate').getAttribute('min')).toBe(new Date().toLocaleDateString('sv-SE'))
+  expect(get('#dueDate').getAttribute('max')).toBe('9999-12-31')
   return trigger
 }
 

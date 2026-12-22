@@ -3,9 +3,9 @@
 import { cn } from '@/lib/cn'
 
 const variants = {
-  default: 'bg-brand-500 text-white shadow-theme-xs enabled:not-aria-disabled:hover:bg-brand-600',
-  outline: 'border border-gray-500 bg-white shadow-theme-xs enabled:not-aria-disabled:hover:bg-gray-100',
-  ghost: 'enabled:not-aria-disabled:hover:bg-gray-100',
+  default: 'border-transparent bg-brand-500 text-white shadow-theme-xs enabled:not-aria-disabled:hover:bg-brand-600',
+  outline: 'border-gray-500 bg-white shadow-theme-xs enabled:not-aria-disabled:hover:bg-gray-100',
+  ghost: 'border-transparent enabled:not-aria-disabled:hover:bg-gray-100',
 }
 
 const props = withDefaults(defineProps<{
@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<{
   <button
     :type="type"
     :class="cn(
-      'inline-flex h-10 items-center justify-center rounded-lg px-4 text-theme-sm font-medium',
+      'inline-flex h-10 items-center justify-center rounded-lg border px-4 text-theme-sm font-medium',
       'enabled:not-aria-disabled:cursor-pointer disabled:bg-gray-100 disabled:text-gray-500',
       'aria-disabled:bg-gray-100 aria-disabled:text-gray-500',
       variants[variant], props.class,

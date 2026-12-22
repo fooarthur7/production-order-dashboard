@@ -54,19 +54,20 @@ function created(order: Order) {
   notice.value = { variant: 'success', message: orderId(order.id) + ' created for ' + order.productName + '.' }
 }
 
-// Removing a focused row or Retry button sends focus back to the document.
-function canRestore(button: HTMLElement) {
-  return document.activeElement === button || (!button.isConnected && document.activeElement === document.body)
+// Safari may leave focus elsewhere on click. Restore only if focus stayed there
+// or removing the focused element returned focus to the document body.
+function canRestore(initial: Element | null) {
+  return document.activeElement === initial || (initial !== null && !initial.isConnected && document.activeElement === document.body)
 }
 
-async function retry(event: MouseEvent) {
+async function retry() {
   if (store.loading) return
   start()
-  const button = event.currentTarget as HTMLElement
+  const initial = document.activeElement
   const request = store.retry()
   if (await (store.failedNavigation ? navigate(request) : request)) {
     await nextTick()
-    if (canRestore(button)) summary.value?.focus()
+    if (canRestore(initial)) summary.value?.focus()
   }
 }
 
@@ -80,20 +81,19 @@ function filter(status?: OrderStatus) {
   return navigate(store.setFilter(status))
 }
 
-async function showAll(event: MouseEvent) {
-  const button = event.currentTarget as HTMLElement
-  const focused = document.activeElement === button
+async function showAll() {
+  const initial = document.activeElement
   await filter()
   await nextTick()
-  if (focused && canRestore(button)) list.value?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
+  if (canRestore(initial)) list.value?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
 }
 
-async function page(number: number, event: MouseEvent) {
+async function page(number: number) {
   start()
-  const button = event.currentTarget as HTMLElement
+  const initial = document.activeElement
   if (await navigate(store.load({ page: number, status: store.filter, sort: store.sort }))) {
     await nextTick()
-    if (!canRestore(button)) return
+    if (!canRestore(initial)) return
     heading.value?.focus()
     heading.value?.scrollIntoView?.()
   }
@@ -149,7 +149,7 @@ onMounted(() => store.load())
   <section ref="list" aria-labelledby="orders-heading" :class="{ 'max-md:mb-notice': notice }" class="rounded-xl border border-gray-200 bg-white">
     <div class="flex flex-wrap items-center justify-between gap-4 p-4">
       <div class="min-w-0 max-xl:w-full xl:flex-1">
-        <h2 id="orders-heading" ref="heading" tabindex="-1" class="text-title-sm font-semibold text-gray-800">Orders</h2>
+        <h2 id="orders-heading" ref="heading" tabindex="-1" class="text-title-sm font-semibold text-gray-800 focus:outline-none">Orders</h2>
         <p class="text-theme-xs text-gray-500">Priority 0–100: 60% due date, 40% quantity. Overdue orders are always 100.</p>
       </div>
       <p role="status" class="sr-only">{{ announcement }}</p>

@@ -42,7 +42,7 @@ Tailwind's 4px spacing scale, limited to these steps: `1` 4px, `2` 8px, `3` 12px
 | Sidebar width | 240px | From 1024px |
 | Content max width | 1536px | Main area |
 | `--container-dialog` | 480px | Dialog width, with at least 16px of margin on every side; taller content scrolls inside the dialog |
-| `--spacing-notice` | 96px | Room kept free for the notice: scroll padding at the top from 768px and at the bottom on phones, plus space below the page content on phones while a notice is shown |
+| `--spacing-notice` | 96px | Room kept free for the notice: scroll padding at the top from 768px (with 16px at the bottom, so a focused button is not cut off) and at the bottom on phones, plus space below the page content on phones while a notice is shown |
 
 ## Colour
 
@@ -74,14 +74,14 @@ Rules: status is always written in words; colour only supports it. Overdue adds 
 - Work area: page title and main action on one row (wraps on phones), then summary cards (4 across from 1024px, 2 across below), then the order card.
 - Order card header: from 1280px (`xl`) the title with its helper line and the filter and sort controls share one row. Below that the title and helper line take the full row and the controls sit under them. Below 768px the filter buttons and "Sort by" wrap as one flow with 8px gaps, so "Sort by" shares the last button row when it fits.
 - Sign-in page: no sidebar or header. One white card centred on the grey work area, at most `--container-dialog` wide with at least 16px of margin, a gray-200 border, radius-xl and 24px of padding. App name, page title "Sign in", messages, the two fields and a full-width 44px main button, 16px apart.
-- A "Skip to content" link is the first focusable element. Landmarks: `nav` (labelled), `header`, `main`. After sign-in, focus moves to `main`, which shows no outline because it is not a control.
+- A "Skip to content" link is the first focusable element. Landmarks: `nav` (labelled), `header`, `main`. After sign-in, focus moves to `main`, and after paging to the "Orders" heading, which is also scrolled into view. Neither shows an outline because they are not controls.
 - Phones (375px) never scroll sideways.
 
 ## Components and states
 
 | Component | From | Notes |
 |---|---|---|
-| Button | TailAdmin `ui/button` | Variants used: default, outline, ghost. Focus is a solid 3px brand-500 outline with a 2px offset (the template's 20% ring is too faint) |
+| Button | TailAdmin `ui/button` | Variants used: default, outline, ghost. Focus is a solid 3px brand-500 outline with a 2px offset (the template's 20% ring is too faint). Default and ghost have a transparent 1px border, which becomes visible in Windows high contrast mode |
 | Badge | TailAdmin `ui/badge` | Fully round. Light variant only, without the coloured text shadow (it blurs small text) |
 | Table | TailAdmin `ui/table` | Becomes stacked cards below 768px. Priority is right-aligned with `tabular-nums` and has no colour of its own, because red is kept for overdue; no score shows "–" and says "No priority" to screen readers |
 | Dialog | TailAdmin `ui/dialog` on Reka UI | New order form and mobile navigation |
@@ -99,5 +99,5 @@ Every data view has four states: loading (skeleton rows, `aria-busy`), empty (on
 |---|---|---|---|---|
 | 04-06 SAP order browser | Main fields left, date and status right; quantities right-aligned; status uses colour and text; on phones the detail takes the full screen | Adopt alignment and double coding. Reject the master–detail split: an order has only five fields | Quantity right-aligned with `tabular-nums`; status pill with text; due date with an "Overdue" word | `client/src/components/orders/OrderTable.vue` |
 | 04-24 Matomo analytics | White cards on light grey, thin borders, small labels above larger numbers; on phones cards re-order by priority | Adopt the card surface and label-over-number. Reject charts and uneven columns | Summary cards: label in `--text-theme-sm` gray-500, number in `--text-metric` gray-800; Overdue card comes first | `client/src/components/orders/SummaryCards.vue` |
-| 04-22 Retool inventory (mobile) | Light list with two-line rows, fixed filter on top | Adopt two-line rows on phones. Reject bottom tabs: there is only one page | Below 768px each order is a card: product name and quantity on top, status and due date below | `client/src/components/orders/OrderTable.vue` |
+| 04-22 Retool inventory (mobile) | Light list with two-line rows, fixed filter on top | Adopt two-line rows on phones. Reject bottom tabs: there is only one page | Below 768px each order is a card: order ID and priority on top, then product name and quantity, then status and due date, then the status buttons | `client/src/components/orders/OrderTable.vue` |
 | TailAdmin Vue (MIT) | Sidebar and header shell, colour and type scales, base components | Adopt as the visual base, trimmed. Reject dark mode, RTL, charts, logos and demo pages | Tokens and components listed above | `client/src/styles/main.css`, `client/src/components/ui/`, `client/src/components/layout/` |

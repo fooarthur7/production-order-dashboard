@@ -57,7 +57,7 @@
 
 @layer base {
   html {
-    @apply max-md:scroll-pb-notice md:scroll-pt-notice;
+    @apply max-md:scroll-pb-notice md:scroll-pt-notice md:scroll-pb-4;
   }
 
   body {
