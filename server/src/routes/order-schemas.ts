@@ -12,6 +12,7 @@ function decimal(max: number) {
 
 export const idParams = z.object({ id: decimal(Number.MAX_SAFE_INTEGER) })
 export const listQuery = z.object({
+  sort: z.enum(['priority', 'dueDate'], 'Choose priority or dueDate.').default('dueDate'),
   page: decimal(1000000).default(1),
   pageSize: decimal(100).default(20),
   status: status.optional(),

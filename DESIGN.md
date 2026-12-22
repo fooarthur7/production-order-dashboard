@@ -72,6 +72,7 @@ Rules: status is always written in words; colour only supports it. Overdue adds 
 - From 1024px: fixed 240px white sidebar (app name and "Production orders") on the left; white header (page context, later the signed-in user) on top; grey work area.
 - Below 1024px: the sidebar becomes a drawer opened from a header button. It traps focus, closes with Escape and returns focus to the button.
 - Work area: page title and main action on one row (wraps on phones), then summary cards (4 across from 1024px, 2 across below), then the order card.
+- Order card header: from 1280px (`xl`) the title with its helper line and the filter and sort controls share one row. Below that the title and helper line take the full row and the controls sit under them. Below 768px the filter buttons and "Sort by" wrap as one flow with 8px gaps, so "Sort by" shares the last button row when it fits.
 - A "Skip to content" link is the first focusable element. Landmarks: `nav` (labelled), `header`, `main`.
 - Phones (375px) never scroll sideways.
 
@@ -81,9 +82,10 @@ Rules: status is always written in words; colour only supports it. Overdue adds 
 |---|---|---|
 | Button | TailAdmin `ui/button` | Variants used: default, outline, ghost. Focus is a solid 3px brand-500 outline with a 2px offset (the template's 20% ring is too faint) |
 | Badge | TailAdmin `ui/badge` | Fully round. Light variant only, without the coloured text shadow (it blurs small text) |
-| Table | TailAdmin `ui/table` | Becomes stacked cards below 768px |
+| Table | TailAdmin `ui/table` | Becomes stacked cards below 768px. Priority is right-aligned with `tabular-nums` and has no colour of its own, because red is kept for overdue; no score shows "–" and says "No priority" to screen readers |
 | Dialog | TailAdmin `ui/dialog` on Reka UI | New order form and mobile navigation |
 | Input, Label, Field error | TailAdmin `ui/input`, `ui/label` | Error text is linked with `aria-describedby` |
+| Select | New | Native `select` that looks like Input: 40px high, gray-500 border, radius-lg. Used for "Sort by" with a visible label |
 | Status filter | Outline Button in a labelled group | All, Pending, In Progress, Completed. The selected one has `aria-pressed="true"`, a brand-50 background, brand-600 text and a brand-500 border |
 | Notice | New | Result of the last action: success-50 with success-700 text, or error-50 with error-700 text, radius-xl, `--shadow-theme-lg`, and a Close button. Fixed 16px from the window edges and at most `--container-dialog` wide: top right from 768px, bottom on phones so the Menu button stays free. It never moves the rows under the pointer. A success message shows at most two lines. Stays until it is closed or the next action starts |
 

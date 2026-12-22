@@ -48,7 +48,7 @@ for (const from of ORDER_STATUSES) {
       expect(response.status).toBe(200)
       expect(repo.findById(id)?.status).toBe(to)
       expect(response.body).toEqual({
-        ...repo.findById(id), isOverdue: false,
+        ...repo.findById(id), isOverdue: false, priorityScore: to === 'Completed' ? null : 60,
         allowedStatuses: to === 'In Progress' ? ['Pending', 'Completed'] : ['In Progress'],
       })
     } else {
@@ -96,14 +96,14 @@ test('a competing update after the read causes a conflict', async () => {
 })
 
 test.each([
-  [' X ', 1], ['\tPump\n', 5], ['a'.repeat(120), 1000000], ['😀'.repeat(120), 5],
-] as const)('creates and trims %s with quantity %i', async (productName, quantity) => {
+  [' X ', 1, 60], ['\tPump\n', 5, 60], ['a'.repeat(120), 1000000, 99], ['😀'.repeat(120), 5, 60],
+] as const)('creates and trims %s with quantity %i', async (productName, quantity, priorityScore) => {
   const body = { ...input, productName, quantity }
   const response = await request(app).post(url).send(body).expect(201)
   expect(response.body).toEqual({
     ...body, productName: productName.trim(), id: 1, status: 'Pending',
     createdAt: expect.any(String), updatedAt: expect.any(String),
-    isOverdue: false, allowedStatuses: ['In Progress'],
+    isOverdue: false, priorityScore, allowedStatuses: ['In Progress'],
   })
   const list = await request(app).get(url).expect(200)
   expect(list.body.data).toEqual([response.body])
@@ -156,7 +156,7 @@ test('paging and filtering leave the summary global', async () => {
   repo.updateStatus(repo.create(late).id, 'Pending', 'In Progress')
   const page = await request(app).get(url + '?page=2&pageSize=1&status=Pending').expect(200)
   expect(page.body).toEqual({
-    data: [{ ...current, isOverdue: false, allowedStatuses: ['In Progress'] }],
+    data: [{ ...current, isOverdue: false, priorityScore: 60, allowedStatuses: ['In Progress'] }],
     meta: { page: 2, pageSize: 1, total: 2, totalPages: 2 },
     summary: { overdue: 2, pending: 2, inProgress: 1, completed: 1 },
   })
@@ -225,4 +225,54 @@ test.each([{}, { status: 404 }])('internal details go only to the server log for
   expect(response.body).toEqual(error('INTERNAL_ERROR'))
   expect(response.text).not.toContain(failure.message)
   expect(log).toHaveBeenCalledWith(failure)
+})
+
+test('sorts before pagination with stable ties and keeps the default order', async () => {
+  repo.create(input)
+  repo.create({ ...input, quantity: 6 })
+  repo.create({ ...input, quantity: 6 })
+  repo.create({ ...input, dueDate: yesterday })
+  repo.create({ ...input, dueDate: yesterday })
+  repo.updateStatus(5, 'Pending', 'Completed')
+  repo.create({ ...input, dueDate: '2026-02-16', quantity: 505 })
+  repo.create({ ...input, dueDate: '2026-02-17', quantity: 10000 })
+  repo.updateStatus(7, 'Pending', 'In Progress')
+
+  async function ids(query: string) {
+    const response = await request(app).get(url + '?' + query).expect(200)
+    return response.body.data.map((row: { id: number }) => row.id)
+  }
+  const pages = []
+  for (let page = 1; page <= 4; page++) {
+    pages.push(...await ids('sort=priority&pageSize=2&page=' + page))
+  }
+  expect(pages).toEqual([4, 7, 2, 3, 1, 6, 5])
+  expect(await ids('sort=priority&status=Pending')).toEqual([4, 2, 3, 1, 6])
+  expect(await ids('')).toEqual([4, 5, 1, 2, 3, 6, 7])
+  expect(await ids('sort=dueDate')).toEqual(await ids(''))
+})
+
+test('rejects unknown sorts', async () => {
+  const response = await request(app).get(url + '?sort=quantity').expect(400)
+  expect(response.body).toEqual(validation('sort'))
+})
+
+test('uses the same business date for writes and reads and refreshes scores on the next day', async () => {
+  today = yesterday
+  const created = await request(app).post(url).send(input).expect(201)
+  const updated = await request(app).patch(url + '/1').send({ status: 'In Progress' }).expect(200)
+  const first = await request(app).get(url + '?sort=priority').expect(200)
+  expect([created.body.priorityScore, updated.body.priorityScore, first.body.data[0].priorityScore])
+    .toEqual([58, 58, 58])
+  today = input.dueDate
+  const next = await request(app).get(url + '?sort=priority').expect(200)
+  expect(next.body.data[0].priorityScore).toBe(60)
+})
+
+test('rounds half points up before sorting by priority', async () => {
+  const earlier = repo.create({ ...input, dueDate: '2026-03-09', quantity: 1 })
+  const later = repo.create({ ...input, dueDate: '2026-03-10', quantity: 625 })
+  const response = await request(app).get(url + '?sort=priority').expect(200)
+  expect(response.body.data.map((row: { id: number, priorityScore: number }) => [row.id, row.priorityScore]))
+    .toEqual([[later.id, 17], [earlier.id, 16]])
 })

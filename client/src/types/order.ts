@@ -1,3 +1,4 @@
+export type OrderSort = 'priority' | 'dueDate'
 export type OrderStatus = 'Pending' | 'In Progress' | 'Completed'
 
 export interface NewOrder {
@@ -11,6 +12,7 @@ export interface Order extends NewOrder {
   status: OrderStatus
   createdAt: string
   updatedAt: string
+  priorityScore: number | null
   isOverdue: boolean
   allowedStatuses: OrderStatus[]
 }

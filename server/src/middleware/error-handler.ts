@@ -11,7 +11,7 @@ function publicError(error: unknown) {
     return new ApiError(409, 'INVALID_STATUS_TRANSITION', 'This status change is not allowed.')
   }
   if (error instanceof StatusConflictError) {
-    return new ApiError(409, 'STATUS_CONFLICT', 'The order changed. Refresh and try again.')
+    return new ApiError(409, 'STATUS_CONFLICT', 'Someone else changed this order. Check its current status.')
   }
   if (error instanceof URIError && 'status' in error && error.status === 400) {
     return new ApiError(400, 'CLIENT_ERROR', 'The request URL is malformed.')

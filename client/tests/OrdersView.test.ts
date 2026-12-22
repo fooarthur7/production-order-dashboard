@@ -18,7 +18,7 @@ it('requests the first page and displays the global summary in priority order', 
   expect(view.get('section').attributes('aria-busy')).toBe('true')
   expect(view.text()).toContain('Loading')
   await flushPromises()
-  expect(fetchMock).toHaveBeenCalledWith('/api/orders?page=1&pageSize=20', { method: 'GET' })
+  expect(fetchMock).toHaveBeenCalledWith('/api/orders?page=1&pageSize=20&sort=priority', { method: 'GET' })
   expect(view.get('section').attributes('aria-busy')).toBe('false')
   expect(view.findAll('dt').map(el => el.text())).toEqual(['Overdue', 'Pending', 'In Progress', 'Completed'])
   expect(view.findAll('dd').map(el => el.text())).toEqual(['2', '3', '4', '5'])

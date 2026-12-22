@@ -2,7 +2,7 @@
 
 A dashboard that lets manufacturing managers view, create and update production orders. It is a pre-task project for SuDu AI.
 
-> **Status:** in development. The dashboard supports listing, filtering, paging, creating and updating the status of orders. Sorting, priority scores and sign-in are planned.
+> **Status:** in development. The dashboard supports listing, filtering, paging, creating and updating the status of orders. Priority scores and sorting are available. Sign-in is planned.
 
 ## Planned scope
 
@@ -49,18 +49,26 @@ The API defaults to `http://localhost:3000`. Copy `.env.example` to `.env` to ov
 
 ## Using the dashboard
 
-Open `/orders` to see 20 orders per page. Choose a status to filter the list and use Previous or Next to change pages. The summary always counts all orders.
+Open `/orders` to see 20 orders per page, highest priority first. Choose **Due date** under **Sort by** for the earliest dates first. Changing the sort or status filter returns to page 1 and keeps the other selection. Choose a status to filter the list and use Previous or Next to change pages. The summary always counts all orders.
 
 Choose **New order**, enter a product name, quantity and due date, then choose **Create order**. New orders start as Pending. Use the buttons in **Update status** to move an order to another status.
 
+## Priority
+
+The score uses a transparent formula. No trained model is involved. Completed orders have no score (–). Unfinished orders due before the business date score 100.
+
+For other orders, urgency falls from 1 today to 0 at 30 days and stays at 0 beyond that. Volume is quantity divided by 10,000, capped at 1. Round 60 × urgency + 40 × volume to the nearest integer and cap it at 99. For example, 5,000 units due in 10 days score 60 × (1 − 10/30) + 40 × 0.5 = 60.
+
 ## API
 
-- `GET /api/orders` returns orders, pagination metadata and a summary across all orders. Optional parameters are `page` (default 1), `pageSize` (default 20, maximum 100) and `status`.
+GET, POST and PATCH include `priorityScore` (integer 0–100 or `null` for Completed) on each returned order.
+
+- `GET /api/orders` returns orders, pagination metadata and a summary across all orders. Optional parameters are `page` (default 1), `pageSize` (default 20, maximum 100), `status` and `sort`. The API defaults to `sort=dueDate` (due date, then ID). Use `sort=priority` for descending scores, nulls last, then earliest due date, largest quantity and lowest ID.
 - `POST /api/orders` creates a Pending order from JSON containing `productName`, `quantity` and `dueDate` (YYYY-MM-DD, today or later).
 - `PATCH /api/orders/:id` accepts a JSON `status` from the order's `allowedStatuses` and returns the updated order. If the optional `expectedStatus` differs from the current status, the API returns 409 `STATUS_CONFLICT` and leaves the order unchanged.
 
 ```sh
-curl "http://localhost:3000/api/orders?status=Pending&pageSize=10"
+curl "http://localhost:3000/api/orders?sort=priority&status=Pending&pageSize=10"
 ```
 
 Errors use `{ "error": { "code": "VALIDATION_ERROR", "message": "Check the submitted fields.", "fields": { "quantity": "Enter a whole number from 1 to 1000000." } } }`. Only validation errors include `fields`.

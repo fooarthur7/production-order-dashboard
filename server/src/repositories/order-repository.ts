@@ -4,6 +4,7 @@ import type { NewOrder, Order, OrderStatus } from '../domain/order.js'
 interface ListOptions {
   page: number
   pageSize: number
+  sort?: 'priority' | 'dueDate'
   status?: OrderStatus
 }
 
@@ -37,15 +38,22 @@ export function createOrderRepository(db: Database.Database) {
     FROM orders
   `)
 
-  const listInTransaction = db.transaction(({ page, pageSize, status }: ListOptions) => {
+  const listInTransaction = db.transaction(({ page, pageSize, status, sort }: ListOptions, today?: string) => {
     const where = status === undefined ? '' : 'WHERE status = ?'
-    const params = status === undefined ? [] : [status]
+    const params: string[] = status === undefined ? [] : [status]
     const { total } = db.prepare<string[], { total: number }>(
       `SELECT count(*) AS total FROM orders ${where}`,
     ).get(...params)!
+    const orderBy = sort === 'priority'
+      ? 'order_priority(status, due_date, quantity, ?) DESC NULLS LAST, due_date, quantity DESC, id'
+      : 'due_date, id'
+    if (sort === 'priority') {
+      if (!today) throw new Error('Priority sorting requires the business date.')
+      params.push(today)
+    }
     const orders = db.prepare<(string | number)[], Order>(`
       SELECT ${columns} FROM orders ${where}
-      ORDER BY due_date, id LIMIT ? OFFSET ?
+      ORDER BY ${orderBy} LIMIT ? OFFSET ?
     `).all(...params, pageSize, (page - 1) * pageSize)
     return { orders, total }
   })
@@ -58,8 +66,8 @@ export function createOrderRepository(db: Database.Database) {
     findById(id: number) {
       return byId.get(id)
     },
-    list(options: ListOptions) {
-      return listInTransaction(options)
+    list(options: ListOptions, today?: string) {
+      return listInTransaction(options, today)
     },
     summary(today: string) {
       return totals.get(today)!
