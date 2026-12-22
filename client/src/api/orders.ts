@@ -39,10 +39,10 @@ export function createOrder(input: NewOrder) {
   }, isOrder)
 }
 
-export function updateOrderStatus(id: number, status: OrderStatus) {
+export function updateOrderStatus(id: number, status: OrderStatus, expectedStatus: OrderStatus) {
   return request<Order>(`${path}/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status }),
+    body: JSON.stringify({ status, expectedStatus }),
   }, isOrder)
 }

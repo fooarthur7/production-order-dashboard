@@ -17,8 +17,8 @@ export function createOrdersRouter(service: ReturnType<typeof createOrderService
 
   router.patch('/:id', (req, res) => {
     const { id } = validate(idParams, req.params)
-    const { status } = validate(changeStatusBody, req.body)
-    res.json(service.changeStatus(id, status, today()))
+    const { status, expectedStatus } = validate(changeStatusBody, req.body)
+    res.json(service.changeStatus(id, status, today(), expectedStatus))
   })
 
   return router

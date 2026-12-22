@@ -1,68 +1,167 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
+import { nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { ApiError } from '@/api/http'
-import { listOrders } from '@/api/orders'
+import OrderFormDialog from '@/components/orders/OrderFormDialog.vue'
+import OrderTable from '@/components/orders/OrderTable.vue'
+import PaginationBar from '@/components/orders/PaginationBar.vue'
+import StatusFilter from '@/components/orders/StatusFilter.vue'
+import SummaryCards from '@/components/orders/SummaryCards.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import type { OrderList } from '@/types/order'
+import UiNotice from '@/components/ui/UiNotice.vue'
+import { count, orderId } from '@/lib/order-format'
+import { useOrdersStore } from '@/stores/orders'
+import type { Order, OrderStatus } from '@/types/order'
 
-const metrics = {
-  overdue: 'Overdue',
-  pending: 'Pending',
-  inProgress: 'In Progress',
-  completed: 'Completed',
-}
-const formatter = new Intl.NumberFormat('en-US')
+const store = useOrdersStore()
 const summary = useTemplateRef<HTMLElement>('summary')
-const loading = ref(true)
-const error = ref('')
-const orders = ref<OrderList>()
+const heading = useTemplateRef<HTMLElement>('heading')
+const list = useTemplateRef<HTMLElement>('list')
+const form = useTemplateRef('form')
+const notice = ref<{ variant: 'success' | 'error', message: string }>()
 
-async function load() {
-  loading.value = true
-  const retrying = Boolean(error.value)
-  try {
-    orders.value = await listOrders({ pageSize: 1 })
-    error.value = ''
-  } catch (cause) {
-    error.value = cause instanceof ApiError ? cause.message : 'Could not load orders. Please try again.'
-  } finally {
-    loading.value = false
-  }
-  if (retrying && !error.value) {
+const announcement = ref('')
+let action = 0
+let navigation = 0
+let retryNavigation = false
+
+watch(() => store.meta, () => {
+  announcement.value = ''
+  retryNavigation = false
+}, { deep: true })
+
+function start() {
+  notice.value = undefined
+  return ++action
+}
+
+async function navigate(request: Promise<boolean>) {
+  const current = ++navigation
+  announcement.value = ''
+  const loaded = await request
+  if (current !== navigation) return false
+  retryNavigation = !loaded
+  if (!loaded || !store.meta) return false
+  const { page, total, totalPages } = store.meta
+  const label = store.filter ?? 'All'
+  announcement.value = total
+    ? `${label} orders, page ${count(page)} of ${count(totalPages)}, ${count(total)} ${total === 1 ? 'order' : 'orders'}.`
+    : store.filter ? `No ${label.toLowerCase()} orders.` : 'No orders.'
+  return true
+}
+
+function created(order: Order) {
+  notice.value = { variant: 'success', message: orderId(order.id) + ' created for ' + order.productName + '.' }
+}
+
+// Removing a focused row or Retry button sends focus back to the document.
+function canRestore(button: HTMLElement) {
+  return document.activeElement === button || (!button.isConnected && document.activeElement === document.body)
+}
+
+async function retry(event: MouseEvent) {
+  if (store.loading) return
+  start()
+  const button = event.currentTarget as HTMLElement
+  const request = store.retry()
+  if (await (retryNavigation ? navigate(request) : request)) {
     await nextTick()
-    summary.value?.focus()
+    if (canRestore(button)) summary.value?.focus()
   }
 }
 
-function retry() {
-  if (!loading.value) return load()
+function filter(status?: OrderStatus) {
+  start()
+  return navigate(store.setFilter(status))
 }
 
-onMounted(load)
+async function showAll(event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement
+  const focused = document.activeElement === button
+  await filter()
+  await nextTick()
+  if (focused && canRestore(button)) list.value?.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
+}
+
+async function page(number: number, event: MouseEvent) {
+  start()
+  const button = event.currentTarget as HTMLElement
+  if (await navigate(store.load({ page: number, status: store.filter }))) {
+    await nextTick()
+    if (!canRestore(button)) return
+    heading.value?.focus()
+    heading.value?.scrollIntoView?.()
+  }
+}
+
+async function change(order: Order, status: OrderStatus) {
+  if (store.changing.has(order.id)) return
+  const current = start()
+  // Check focus before Vue removes the button, both on PATCH and on refresh.
+  const stop = watch(() => store.orders.find(row => row.id === order.id), async () => {
+    const focused = document.activeElement
+    if (!(focused instanceof HTMLElement) || !focused.closest(`[data-order="${order.id}"]`)) return
+    await nextTick()
+    if (focused.isConnected || !canRestore(focused)) return
+    const next = list.value?.querySelector<HTMLElement>(`[data-order="${order.id}"] button`) ?? heading.value
+    next?.focus()
+  })
+  try {
+    const updated = await store.changeStatus(order, status)
+    if (updated && current === action) {
+      notice.value = { variant: 'success', message: orderId(order.id) + ' moved to ' + updated.status + '.' }
+    }
+  } catch (cause) {
+    const message = cause instanceof ApiError ? cause.message : 'Could not update the order.'
+    const previous = notice.value?.variant === 'error' ? notice.value.message + '\n' : ''
+    notice.value = { variant: 'error', message: previous + orderId(order.id) + ': ' + message }
+  } finally {
+    stop()
+  }
+}
+
+onMounted(() => store.load())
 </script>
 
 <template>
-  <h1>Production orders</h1>
-  <section ref="summary" tabindex="-1" aria-label="Order summary" :aria-busy="loading">
-    <div v-if="error" role="alert" class="flex flex-wrap items-center gap-4 rounded-xl bg-error-50 p-4">
-      <p class="text-error-700">{{ error }}</p>
-      <UiButton :aria-disabled="loading" @click="retry">
-        {{ loading ? 'Retrying...' : 'Retry' }}
+  <UiNotice :notice="notice" @close="notice = undefined" />
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1>Production orders</h1>
+    <OrderFormDialog ref="form" @start="start" @created="created" />
+  </div>
+  <section class="space-y-4" ref="summary" tabindex="-1" aria-label="Order summary" :aria-busy="store.loading">
+    <div v-if="store.error" role="alert" class="flex flex-wrap items-center gap-4 rounded-xl bg-error-50 p-4">
+      <p class="text-error-700">{{ store.error }}</p>
+      <UiButton :aria-disabled="store.loading" @click="retry">
+        {{ store.loading ? 'Retrying...' : 'Retry' }}
       </UiButton>
     </div>
-    <template v-else>
-      <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div v-for="(label, key) in metrics" :key="key" class="rounded-xl border border-gray-200 bg-white p-4">
-          <dt class="text-theme-sm font-medium text-gray-500">{{ label }}</dt>
-          <dd class="mt-2 text-left text-metric font-semibold text-gray-800 tabular-nums wrap-anywhere">
-            <span v-if="loading" class="block h-(--text-metric--line-height) w-12 rounded-lg bg-gray-200">
-              <span class="sr-only">Loading</span>
-            </span>
-            <template v-else-if="orders">{{ formatter.format(orders.summary[key]) }}</template>
-          </dd>
-        </div>
-      </dl>
-      <p v-if="orders?.meta.total === 0" class="mt-6">No production orders yet.</p>
-    </template>
+    <SummaryCards v-if="store.summary || !store.error" :summary="store.summary" />
+  </section>
+  <section ref="list" aria-labelledby="orders-heading" :class="{ 'max-md:mb-notice': notice }" class="rounded-xl border border-gray-200 bg-white">
+    <div class="flex flex-wrap items-center justify-between gap-4 p-4">
+      <h2 id="orders-heading" ref="heading" tabindex="-1" class="text-title-sm font-semibold text-gray-800">Orders</h2>
+      <p role="status" class="sr-only">{{ announcement }}</p>
+      <StatusFilter :filter="store.filter" @change="filter" />
+    </div>
+    <div :aria-busy="store.loading">
+      <template v-if="store.orders.length && store.meta">
+        <OrderTable :orders="store.orders" :changing="store.changing" @change="change" />
+        <PaginationBar :meta="store.meta" :switching-filter="store.switchingFilter" @page="page" />
+      </template>
+      <div v-else-if="store.loading" class="space-y-3 p-4">
+        <span class="sr-only">Loading orders</span>
+        <div v-for="row in 4" :key="row" class="h-10 rounded-lg bg-gray-200" />
+      </div>
+      <div v-else-if="!store.error && store.meta?.total === 0" class="space-y-4 p-6 text-center">
+        <template v-if="store.filter && store.summary && (store.summary.pending || store.summary.inProgress || store.summary.completed)">
+          <p>No orders with this status.</p>
+          <UiButton variant="outline" @click="showAll">Show all orders</UiButton>
+        </template>
+        <template v-else>
+          <p>No production orders yet.</p>
+          <UiButton @click="form?.show()">New order</UiButton>
+        </template>
+      </div>
+    </div>
   </section>
 </template>

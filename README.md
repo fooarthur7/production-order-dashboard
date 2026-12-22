@@ -2,7 +2,7 @@
 
 A dashboard that lets manufacturing managers view, create and update production orders. It is a pre-task project for SuDu AI.
 
-> **Status:** in development. This first commit contains the project structure only. Features and setup instructions will be added as each part is built and tested.
+> **Status:** in development. The dashboard supports listing, filtering, paging, creating and updating the status of orders. Sorting, priority scores and sign-in are planned.
 
 ## Planned scope
 
@@ -47,11 +47,17 @@ The API defaults to `http://localhost:3000`. Copy `.env.example` to `.env` to ov
 
 `npm audit` reports moderate issues in test-only dependencies of `@vue/test-utils`.
 
+## Using the dashboard
+
+Open `/orders` to see 20 orders per page. Choose a status to filter the list and use Previous or Next to change pages. The summary always counts all orders.
+
+Choose **New order**, enter a product name, quantity and due date, then choose **Create order**. New orders start as Pending. Use the buttons in **Update status** to move an order to another status.
+
 ## API
 
 - `GET /api/orders` returns orders, pagination metadata and a summary across all orders. Optional parameters are `page` (default 1), `pageSize` (default 20, maximum 100) and `status`.
 - `POST /api/orders` creates a Pending order from JSON containing `productName`, `quantity` and `dueDate` (YYYY-MM-DD, today or later).
-- `PATCH /api/orders/:id` accepts a JSON `status` from the order's `allowedStatuses` and returns the updated order.
+- `PATCH /api/orders/:id` accepts a JSON `status` from the order's `allowedStatuses` and returns the updated order. If the optional `expectedStatus` differs from the current status, the API returns 409 `STATUS_CONFLICT` and leaves the order unchanged.
 
 ```sh
 curl "http://localhost:3000/api/orders?status=Pending&pageSize=10"

@@ -23,14 +23,14 @@ it('encodes filters and omits missing options', async () => {
   expect(fetchMock).toHaveBeenLastCalledWith('/api/orders', { method: 'GET' })
 })
 
-it('posts new orders and patches only the status', async () => {
+it('posts new orders and patches with the expected status', async () => {
   const input = { productName: 'Valve', quantity: 5, dueDate: '2030-01-01' }
   const headers = { 'Content-Type': 'application/json' }
   await createOrder(input)
   expect(fetchMock).toHaveBeenCalledWith('/api/orders', { method: 'POST', headers, body: JSON.stringify(input) })
-  await updateOrderStatus(7, 'In Progress')
+  await updateOrderStatus(7, 'In Progress', 'Pending')
   expect(fetchMock).toHaveBeenLastCalledWith('/api/orders/7', {
-    method: 'PATCH', headers, body: JSON.stringify({ status: 'In Progress' }),
+    method: 'PATCH', headers, body: JSON.stringify({ status: 'In Progress', expectedStatus: 'Pending' }),
   })
 })
 
@@ -54,7 +54,7 @@ it('keeps query parameters when URLSearchParams has no size getter', async () =>
 
 it('rejects a non-2xx response even if the body is a valid order', async () => {
   fetchMock.mockResolvedValueOnce(Response.json(order, { status: 409 }))
-  await expect(updateOrderStatus(7, 'In Progress')).rejects.toMatchObject({
+  await expect(updateOrderStatus(7, 'In Progress', 'Pending')).rejects.toMatchObject({
     status: 409, code: 'INVALID_RESPONSE',
   })
 })

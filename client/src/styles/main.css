@@ -24,7 +24,9 @@
 
   --spacing: 4px;
   --spacing-sidebar: 240px;
+  --spacing-notice: 96px;
   --container-workspace: 1536px;
+  --container-dialog: 480px;
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
   --radius-lg: 8px;
@@ -54,6 +56,10 @@
 }
 
 @layer base {
+  html {
+    @apply max-md:scroll-pb-notice md:scroll-pt-notice;
+  }
+
   body {
     @apply bg-gray-50 font-sans text-base font-normal text-gray-700 tabular-nums;
   }

@@ -17,7 +17,7 @@ export const listQuery = z.object({
   status: status.optional(),
 })
 
-export const changeStatusBody = z.strictObject({ status })
+export const changeStatusBody = z.strictObject({ status, expectedStatus: status.optional() })
 
 export function createOrderBody(today: string) {
   const quantityMessage = 'Enter a whole number from 1 to 1000000.'
