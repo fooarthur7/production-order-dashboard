@@ -1,6 +1,7 @@
 import { createPinia } from 'pinia'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { signedIn, authorization } from './session'
 import OrdersView from '@/views/OrdersView.vue'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -10,6 +11,7 @@ const success = () => Response.json({
 })
 
 enableAutoUnmount(afterEach)
+beforeEach(signedIn)
 beforeEach(() => vi.stubGlobal('fetch', fetchMock.mockReset()))
 
 it('requests the first page and displays the global summary in priority order', async () => {
@@ -18,7 +20,7 @@ it('requests the first page and displays the global summary in priority order', 
   expect(view.get('section').attributes('aria-busy')).toBe('true')
   expect(view.text()).toContain('Loading')
   await flushPromises()
-  expect(fetchMock).toHaveBeenCalledWith('/api/orders?page=1&pageSize=20&sort=priority', { method: 'GET' })
+  expect(fetchMock).toHaveBeenCalledWith('/api/orders?page=1&pageSize=20&sort=priority', { method: 'GET', headers: authorization })
   expect(view.get('section').attributes('aria-busy')).toBe('false')
   expect(view.findAll('dt').map(el => el.text())).toEqual(['Overdue', 'Pending', 'In Progress', 'Completed'])
   expect(view.findAll('dd').map(el => el.text())).toEqual(['2', '3', '4', '5'])

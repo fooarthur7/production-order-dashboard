@@ -1,9 +1,13 @@
 import type { ErrorRequestHandler } from 'express'
+import { InvalidCredentialsError } from '../domain/auth-errors.js'
 import { InvalidStatusTransitionError, OrderNotFoundError, StatusConflictError } from '../domain/order-errors.js'
 import { ApiError } from '../errors.js'
 
 function publicError(error: unknown) {
   if (error instanceof ApiError) return error
+  if (error instanceof InvalidCredentialsError) {
+    return new ApiError(401, 'INVALID_CREDENTIALS', 'The username or password is incorrect.')
+  }
   if (error instanceof OrderNotFoundError) {
     return new ApiError(404, 'ORDER_NOT_FOUND', 'Order not found.')
   }

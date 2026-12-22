@@ -1,7 +1,10 @@
-import { createPinia } from 'pinia'
+import { createPinia, setActivePinia } from 'pinia'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { useOrdersStore } from '@/stores/orders'
+import { signOut } from '@/stores/auth'
+import { signedIn, authorization } from './session'
 import OrdersView from '@/views/OrdersView.vue'
 import type { Order } from '@/types/order'
 
@@ -28,6 +31,7 @@ function delay() {
 }
 
 enableAutoUnmount(afterEach)
+beforeEach(signedIn)
 beforeEach(() => vi.stubGlobal('fetch', fetchMock.mockReset()))
 
 function get<T extends HTMLElement = HTMLElement>(selector: string) {
@@ -80,7 +84,7 @@ it('retains rows during paging, resets the page on filtering and ignores stale r
   const respond = delay()
   await click('Next')
   expect(view.get('tbody').text()).toContain('Valve')
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=2&pageSize=20&sort=priority', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=2&pageSize=20&sort=priority', { method: 'GET', headers: authorization })
   respond(list([pending], 2, 5000))
   await flushPromises()
   expect(document.activeElement).toBe(get('h2'))
@@ -89,7 +93,7 @@ it('retains rows during paging, resets the page on filtering and ignores stale r
   await click('Pending')
   fetchMock.mockResolvedValueOnce(list([active]))
   const filter = await click('In Progress')
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&status=In+Progress&sort=priority', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&status=In+Progress&sort=priority', { method: 'GET', headers: authorization })
   slow(list([pending]))
   await flushPromises()
   expect(document.activeElement).toBe(filter)
@@ -106,7 +110,7 @@ it('loads the last remaining page without taking focus back', async () => {
   fetchMock.mockResolvedValueOnce(list([active]))
   respond(list([], 2, 1))
   await flushPromises()
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&sort=priority', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&sort=priority', { method: 'GET', headers: authorization })
   expect(button('Complete')).toBeTruthy()
   expect(document.activeElement).toBe(button('All'))
 })
@@ -167,7 +171,7 @@ it.each([404, 409])('reloads after %i and preserves the message and button focus
   fetchMock.mockResolvedValueOnce(Response.json({ error: { code: 'CONFLICT', message: 'Order unavailable.' } }, { status }))
     .mockResolvedValueOnce(list())
   const start = await click('Start')
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&sort=priority', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&sort=priority', { method: 'GET', headers: authorization })
   expect(fetchMock).toHaveBeenCalledTimes(3)
   expect(region.textContent).toBe('PO-00042: Order unavailable.')
   expect(document.activeElement).toBe(start)
@@ -295,7 +299,7 @@ it.each(['Completed', 'Next'])('restores the displayed query after failed %s and
   expect(get('tbody').textContent).toContain('Valve')
   fetchMock.mockResolvedValueOnce(list([{ ...(paging ? pending : completed), productName: 'Pump' }], paging ? 2 : 1, 21))
   await click('Retry')
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=' + (paging ? 2 : 1) + '&pageSize=20&status=' + status + '&sort=priority', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=' + (paging ? 2 : 1) + '&pageSize=20&status=' + status + '&sort=priority', { method: 'GET', headers: authorization })
   expect(get('[aria-pressed=true]').textContent).toBe(status)
   expect(get('nav').textContent).toContain(paging ? 'Page 2 of 2' : 'Page 1 of 2')
   expect(get('tbody').textContent).toContain('Pump')
@@ -311,7 +315,7 @@ it.each([
   fetchMock.mockResolvedValueOnce(Response.json(to)).mockResolvedValueOnce(list([to]))
   await click(label)
   expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/orders/42', {
-    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: to.status, expectedStatus: from.status }),
+    method: 'PATCH', headers: { 'Content-Type': 'application/json', ...authorization }, body: JSON.stringify({ status: to.status, expectedStatus: from.status }),
   })
   expect(get('tbody td:nth-child(4)').textContent).toContain(to.status)
   expect(get('[role=status]').textContent).toBe('')
@@ -361,7 +365,7 @@ it.each([true, false])('follows paging through an overlapping refresh (focus mov
   fetchMock.mockResolvedValueOnce(list([{ ...completed, id: 43 }], 2, 21))
   patch(Response.json(active))
   await flushPromises()
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=2&pageSize=20&sort=priority', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=2&pageSize=20&sort=priority', { method: 'GET', headers: authorization })
   expect(get('nav').textContent).toContain('Page 2 of 2')
   expect(document.activeElement).toBe(moved ? button('All') : get('h2'))
   expect(scroll).toHaveBeenCalledTimes(moved ? 0 : 1)
@@ -444,7 +448,7 @@ it('keeps filtered rows, totals and summary consistent after a saved change and 
   expect(get('[role=status]').textContent).toBe('')
   fetchMock.mockResolvedValueOnce(list([other]))
   await click('Retry')
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&status=In+Progress&sort=priority', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&status=In+Progress&sort=priority', { method: 'GET', headers: authorization })
   expect(view.findAll('dd')[2].text()).toBe('1')
 })
 
@@ -526,7 +530,7 @@ it('returns to the previous filtered page after starting its last remaining orde
   await click('Pending')
   await click('Next')
   await click('Start')
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&status=Pending&sort=priority', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&status=Pending&sort=priority', { method: 'GET', headers: authorization })
   expect(get('nav').textContent).toContain('Page 1 of 1, 20 orders')
   expect(get('tbody').textContent).toContain('PO-00041')
   expect(document.activeElement).toBe(get('h2'))
@@ -723,7 +727,7 @@ it.each([
   expect(view.findAll('[role=alert] button')).toHaveLength(1)
   const retry = delay()
   await click('Retry')
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&sort=dueDate', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders?page=1&pageSize=20&sort=dueDate', { method: 'GET', headers: authorization })
   expect(get('[role=alert]').textContent).toContain(staleMessage)
   retry(list([after]))
   await flushPromises()
@@ -800,4 +804,32 @@ it('keeps the labelled filters before Sort by in one wrapping phone layout', asy
   expect(group.findAll('button').map(item => item.text())).toEqual(['All', 'Pending', 'In Progress', 'Completed'])
   expect(group.element.nextElementSibling?.querySelector('select')).toBe(view.get('select').element)
   expect(Array.from(group.element.parentElement!.classList)).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'gap-2', 'md:gap-4']))
+})
+
+it('isolates pending list and status responses from the next user', async () => {
+  setActivePinia(createPinia())
+  const store = useOrdersStore()
+  fetchMock.mockResolvedValueOnce(list())
+  await store.setSort('dueDate')
+  const finishList = delay()
+  const loading = store.setFilter('Pending')
+  const finishWrite = delay()
+  const writing = store.changeStatus(pending, 'In Progress')
+  signOut()
+  signedIn()
+  finishList(list())
+  finishWrite(Response.json(active))
+  await Promise.all([loading, writing])
+  await flushPromises()
+  expect(store.orders).toEqual([])
+  expect(store.summary).toBeUndefined()
+  expect(store.meta).toBeUndefined()
+  expect(store.failedNavigation).toBeUndefined()
+  expect(store.changing.size).toBe(0)
+  expect(store.sort).toBe('priority')
+  expect(store.filter).toBeUndefined()
+  expect(fetchMock.mock.calls.length).toBe(3)
+  fetchMock.mockResolvedValueOnce(list([]))
+  await store.load()
+  expect(fetchMock.mock.calls[3][0]).toBe('/api/orders?page=1&pageSize=20&sort=priority')
 })

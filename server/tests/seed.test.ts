@@ -18,9 +18,13 @@ afterEach(() => {
 })
 
 function seed(...args: string[]) {
+  return runSeed('development', ...args)
+}
+
+function runSeed(mode: string, ...args: string[]) {
   return spawnSync(process.execPath, ['--import', 'tsx', 'src/db/seed.ts', ...args], {
     encoding: 'utf8',
-    env: { ...process.env, DATABASE_PATH: path, BUSINESS_TIMEZONE: 'Asia/Kuala_Lumpur' },
+    env: { ...process.env, NODE_ENV: mode, DATABASE_PATH: path, BUSINESS_TIMEZONE: 'Asia/Kuala_Lumpur' },
   })
 }
 
@@ -70,3 +74,33 @@ test('an insert failure rolls back the reset', () => {
   expect(result.stderr).toContain('insert blocked')
   expect(rows()).toEqual(original)
 }, 15000)
+
+test('production skips demo, refusal adds it and reset preserves it', () => {
+  expect(runSeed('production').status).toBe(0)
+  const db = openDatabase(path)
+  try {
+    const count = db.prepare("SELECT count(*) FROM users WHERE username = 'manager'").pluck()
+    expect(count.get()).toBe(0)
+    expect(seed().status).toBe(1)
+    expect(count.get()).toBe(1)
+    db.prepare("UPDATE users SET password_hash = 'changed'").run()
+    expect(seed('--reset').status).toBe(0)
+    expect(count.get()).toBe(1)
+    expect(db.prepare("SELECT 1 FROM users WHERE password_hash = 'changed'").pluck().get()).toBe(1)
+  } finally {
+    db.close()
+  }
+}, 15000)
+
+test('opening an older database adds users without replacing orders', () => {
+  const db = openDatabase(path)
+  db.exec("DROP TABLE users; INSERT INTO orders VALUES (1, 'Pump', 2, 'Pending', '2026-12-22', 'today', 'today')")
+  db.close()
+  const reopened = openDatabase(path)
+  try {
+    expect(reopened.prepare('SELECT count(*) FROM users').pluck().get()).toBe(0)
+    expect(reopened.prepare('SELECT product_name FROM orders').pluck().get()).toBe('Pump')
+  } finally {
+    reopened.close()
+  }
+})

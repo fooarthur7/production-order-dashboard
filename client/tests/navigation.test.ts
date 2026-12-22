@@ -1,12 +1,14 @@
 import { createPinia } from 'pinia'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { signedIn } from './session'
 import App from '@/App.vue'
 import router from '@/router'
 import NotFoundView from '@/views/NotFoundView.vue'
 
 const desktop = Object.assign(new EventTarget(), { matches: false })
 enableAutoUnmount(afterEach)
+beforeEach(signedIn)
 beforeEach(() => {
   desktop.matches = false
   vi.stubGlobal('matchMedia', vi.fn(() => desktop))

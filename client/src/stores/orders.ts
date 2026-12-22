@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { session } from './session'
 import { ApiError } from '@/api/http'
 import { createOrder, listOrders, updateOrderStatus } from '@/api/orders'
 import type { NewOrder, Order, OrderList, OrderSort, OrderStatus } from '@/types/order'
@@ -26,6 +27,19 @@ export const useOrdersStore = defineStore('orders', () => {
   let latest = 0
   let pending: Promise<boolean> | undefined
   let finish: (success: boolean) => void
+
+  watch(session, () => {
+    latest++
+    if (pending) finish(false)
+    pending = undefined
+    changing.clear()
+    orders.value = []
+    meta.value = summary.value = failedNavigation.value = undefined
+    displayed.value = { page: 1, sort: 'priority' }
+    requested.value = displayed.value
+    loading.value = true
+    stale.value = false
+  }, { flush: 'sync' })
 
   // All overlapping callers wait for the newest GET, even if an older one stalls.
   function load(query = current.value) {
@@ -92,12 +106,13 @@ export const useOrdersStore = defineStore('orders', () => {
   }
 
   async function create(input: NewOrder) {
+    const owner = session.value
     try {
       const order = await createOrder(input)
-      void refresh()
+      if (owner === session.value) void refresh()
       return order
     } catch (cause) {
-      if (unknownResult(cause)) void refresh()
+      if (owner === session.value && unknownResult(cause)) void refresh()
       throw cause
     }
   }
@@ -125,17 +140,19 @@ export const useOrdersStore = defineStore('orders', () => {
 
   async function changeStatus(order: Order, status: OrderStatus) {
     if (changing.has(order.id)) return
+    const owner = session.value
     changing.add(order.id)
     try {
       const updated = await updateOrderStatus(order.id, status, order.status)
+      if (owner !== session.value) return
       applyUpdate(order, updated)
       await refresh()
       return updated
     } catch (cause) {
-      if (cause instanceof ApiError && [404, 409].includes(cause.status)) await refresh()
+      if (owner === session.value && cause instanceof ApiError && [404, 409].includes(cause.status)) await refresh()
       throw cause
     } finally {
-      changing.delete(order.id)
+      if (owner === session.value) changing.delete(order.id)
     }
   }
 
