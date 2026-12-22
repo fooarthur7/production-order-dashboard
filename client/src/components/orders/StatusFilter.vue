@@ -12,7 +12,7 @@ const options = [undefined, 'Pending', 'In Progress', 'Completed'] as const
     <UiButton
       v-for="status in options" :key="status ?? 'All'" variant="outline"
       :aria-pressed="filter === status"
-      class="px-3 aria-pressed:border-brand-500 aria-pressed:bg-brand-50 aria-pressed:text-brand-600
+      class="px-3 aria-pressed:border-brand-500 aria-pressed:bg-brand-50 aria-pressed:text-brand-600 forced-colors:aria-pressed:underline
              enabled:not-aria-disabled:aria-pressed:hover:bg-brand-50"
       @click="$emit('change', status)"
     >
