@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util'
+import { databaseSettings } from '../config.js'
 import { todayIn } from '../domain/calendar-date.js'
 import { openDatabase } from './database.js'
 import { sampleOrders } from './sample-orders.js'
@@ -15,8 +16,9 @@ function seed() {
     throw new Error('--count must be a positive integer')
   }
 
-  const today = todayIn(process.env.BUSINESS_TIMEZONE || 'Asia/Kuala_Lumpur')
-  const db = openDatabase(process.env.DATABASE_PATH || './data/orders.db')
+  const { databasePath, timeZone } = databaseSettings()
+  const today = todayIn(timeZone)
+  const db = openDatabase(databasePath)
   try {
     const populate = db.transaction(() => {
       if (values.reset) {

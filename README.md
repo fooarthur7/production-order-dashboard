@@ -36,6 +36,25 @@ From the repository root, run `npm run db:seed` to add 30 sample orders to an em
 Use `npm run db:seed -- --count 5000` for a larger dataset.
 To delete existing orders and replace them with samples, run `npm run db:seed -- --reset --count 30`.
 
+## Run the API
+
+From the repository root, run `npm run dev` for automatic reloads or `npm run build` followed by `npm start` for the compiled server.
+The API defaults to `http://localhost:3000`. Copy `.env.example` to `.env` to override the port, SQLite path or business time zone.
+
+## API
+
+- `GET /api/orders` returns orders, pagination metadata and a summary across all orders. Optional parameters are `page` (default 1), `pageSize` (default 20, maximum 100) and `status`.
+- `POST /api/orders` creates a Pending order from JSON containing `productName`, `quantity` and `dueDate` (YYYY-MM-DD, today or later).
+- `PATCH /api/orders/:id` accepts a JSON `status` from the order's `allowedStatuses` and returns the updated order.
+
+```sh
+curl "http://localhost:3000/api/orders?status=Pending&pageSize=10"
+```
+
+Errors use `{ "error": { "code": "VALIDATION_ERROR", "message": "Check the submitted fields.", "fields": { "quantity": "Enter a whole number from 1 to 1000000." } } }`. Only validation errors include `fields`.
+
+PATCH returns 404 `ORDER_NOT_FOUND` for a missing order, 409 `INVALID_STATUS_TRANSITION` for a disallowed change and 409 `STATUS_CONFLICT` if the status changed during the update.
+
 ## Development workflow
 
 Each part is built on its own branch and merged into `main` through a pull request after its tests pass.
