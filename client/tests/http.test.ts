@@ -1,7 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { signedIn } from './session'
 import { ApiError, request } from '@/api/http'
 
 const fetchMock = vi.fn<typeof fetch>()
+beforeEach(signedIn)
 beforeEach(() => vi.stubGlobal('fetch', fetchMock))
 
 it('returns JSON', async () => {

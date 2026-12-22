@@ -13,7 +13,7 @@ import AppHeader from './AppHeader.vue'
   </aside>
   <div class="lg:pl-sidebar">
     <AppHeader />
-    <main id="content" tabindex="-1" class="mx-auto max-w-workspace space-y-6 p-4 md:p-6">
+    <main id="content" tabindex="-1" class="mx-auto max-w-workspace space-y-6 p-4 focus:outline-none md:p-6">
       <slot />
     </main>
   </div>

@@ -1,4 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
+import { signedIn, authorization } from './session'
 import { createOrder, listOrders, updateOrderStatus } from '@/api/orders'
 
 const fetchMock = vi.fn<typeof fetch>()
@@ -8,6 +9,7 @@ const order = {
   status: 'Pending', isOverdue: false, priorityScore: 0, allowedStatuses: ['In Progress'],
 }
 
+beforeEach(signedIn)
 beforeEach(() => {
   fetchMock.mockReset().mockImplementation(async (_, init) => Response.json(init?.method === 'GET' ? {
     data: [order], meta: { page: 1, pageSize: 1, total: 1, totalPages: 1 },
@@ -18,14 +20,14 @@ beforeEach(() => {
 
 it('encodes filters and omits missing options', async () => {
   await listOrders({ page: 2, pageSize: 10, status: 'In Progress' })
-  expect(fetchMock).toHaveBeenCalledWith('/api/orders?page=2&pageSize=10&status=In+Progress', { method: 'GET' })
+  expect(fetchMock).toHaveBeenCalledWith('/api/orders?page=2&pageSize=10&status=In+Progress', { method: 'GET', headers: authorization })
   await listOrders({ page: undefined })
-  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders', { method: 'GET' })
+  expect(fetchMock).toHaveBeenLastCalledWith('/api/orders', { method: 'GET', headers: authorization })
 })
 
 it('posts new orders and patches with the expected status', async () => {
   const input = { productName: 'Valve', quantity: 5, dueDate: '2030-01-01' }
-  const headers = { 'Content-Type': 'application/json' }
+  const headers = { 'Content-Type': 'application/json', ...authorization }
   await createOrder(input)
   expect(fetchMock).toHaveBeenCalledWith('/api/orders', { method: 'POST', headers, body: JSON.stringify(input) })
   await updateOrderStatus(7, 'In Progress', 'Pending')
@@ -46,7 +48,7 @@ it('keeps query parameters when URLSearchParams has no size getter', async () =>
     Reflect.deleteProperty(prototype, 'size')
     expect('size' in prototype).toBe(false)
     await listOrders({ pageSize: 1, status: 'In Progress' })
-    expect(fetchMock).toHaveBeenCalledWith('/api/orders?pageSize=1&status=In+Progress', { method: 'GET' })
+    expect(fetchMock).toHaveBeenCalledWith('/api/orders?pageSize=1&status=In+Progress', { method: 'GET', headers: authorization })
   } finally {
     if (descriptor) Object.defineProperty(prototype, 'size', descriptor)
   }

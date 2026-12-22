@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { DialogClose } from 'reka-ui'
+import { session, signOut } from '@/stores/auth'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
 import AppSidebar from './AppSidebar.vue'
@@ -24,10 +25,10 @@ onUnmounted(() => desktop.removeEventListener('change', closeOnDesktop))
 </script>
 
 <template>
-  <header class="flex items-center gap-4 border-b border-gray-200 bg-white p-4 md:px-6">
+  <header class="flex items-center gap-2 md:gap-4 border-b border-gray-200 bg-white p-4 md:px-6">
     <UiDialog v-model:open="open" drawer title="Main navigation" @close-auto-focus="restoreFocus">
       <template #trigger>
-        <UiButton variant="outline" class="lg:hidden">Menu</UiButton>
+        <UiButton variant="outline" class="shrink-0 px-3 lg:hidden">Menu</UiButton>
       </template>
       <AppSidebar @navigate="open = false" />
       <DialogClose as-child>
@@ -35,5 +36,9 @@ onUnmounted(() => desktop.removeEventListener('change', closeOnDesktop))
       </DialogClose>
     </UiDialog>
     <span class="flex h-10 items-center text-theme-sm font-medium">{{ $route.meta.title }}</span>
+    <div class="ml-auto flex min-w-0 items-center gap-4 max-md:shrink-0">
+      <span class="hidden truncate text-theme-sm md:block">{{ session?.username }}</span>
+      <UiButton variant="outline" class="shrink-0 px-3" @click="signOut">Sign out</UiButton>
+    </div>
   </header>
 </template>

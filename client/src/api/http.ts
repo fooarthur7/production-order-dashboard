@@ -1,3 +1,5 @@
+import { save, session } from '@/stores/session'
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -19,6 +21,8 @@ export async function request<T>(
   init: RequestInit = {},
   matches?: (body: Record<string, unknown>) => boolean,
 ): Promise<T> {
+  const current = /^\/api\/orders(?:[/?]|$)/.test(url) ? session.value : undefined
+  if (current) init = { ...init, headers: { ...init.headers, Authorization: 'Bearer ' + current.token } }
   let response: Response
   try {
     response = await fetch(url, init)
@@ -27,6 +31,7 @@ export async function request<T>(
   }
 
   const { status } = response
+  if (status === 401 && current && current === session.value) save(undefined, true)
   const body: unknown = await response.json().catch(() => null)
   if (isObject(body)) {
     if (response.ok && !('error' in body) && (!matches || matches(body))) return body as T
