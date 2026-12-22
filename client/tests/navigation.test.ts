@@ -1,3 +1,4 @@
+import { createPinia } from 'pinia'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '@/App.vue'
@@ -14,7 +15,7 @@ beforeEach(() => {
 
 async function visit(path: string) {
   await router.push(path)
-  const app = mount(App, { attachTo: document.body, global: { plugins: [router] } })
+  const app = mount(App, { attachTo: document.body, global: { plugins: [router, createPinia()] } })
   await flushPromises()
   return app
 }

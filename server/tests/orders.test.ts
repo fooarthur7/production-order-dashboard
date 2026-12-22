@@ -59,6 +59,29 @@ for (const from of ORDER_STATUSES) {
   })
 }
 
+test.each([{ expectedStatus: 'Pending' }, {}])('accepts a matching or omitted expected status %j', async extra => {
+  const { id } = repo.create(input)
+  await request(app).patch(url + '/' + id).send({ status: 'In Progress', ...extra }).expect(200)
+  expect(repo.findById(id)?.status).toBe('In Progress')
+})
+
+test.each(['In Progress', 'Pending'])('checks a stale expected status before transition to %s', async status => {
+  const { id } = repo.create(input)
+  repo.updateStatus(id, 'Pending', 'In Progress')
+  const saved = repo.updateStatus(id, 'In Progress', 'Completed')
+  const response = await request(app).patch(url + '/' + id).send({ status, expectedStatus: 'Pending' }).expect(409)
+  expect(response.body).toEqual(error('STATUS_CONFLICT'))
+  expect(repo.findById(id)).toEqual(saved)
+})
+
+test('rejects an invalid expected status', async () => {
+  const order = repo.create(input)
+  const response = await request(app).patch(url + '/' + order.id)
+    .send({ status: 'In Progress', expectedStatus: 'Done' }).expect(400)
+  expect(response.body).toEqual(validation('expectedStatus'))
+  expect(repo.findById(order.id)).toEqual(order)
+})
+
 test('a competing update after the read causes a conflict', async () => {
   const { id } = repo.create(input)
   repo.updateStatus(id, 'Pending', 'In Progress')

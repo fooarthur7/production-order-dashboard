@@ -27,9 +27,10 @@ export function createOrderService(repo: OrderRepository) {
     create(input: NewOrder, today: string) {
       return view(repo.create(input), today)
     },
-    changeStatus(id: number, status: OrderStatus, today: string) {
+    changeStatus(id: number, status: OrderStatus, today: string, expectedStatus?: OrderStatus) {
       const current = repo.findById(id)
       if (!current) throw new OrderNotFoundError()
+      if (expectedStatus !== undefined && current.status !== expectedStatus) throw new StatusConflictError()
       if (!canChangeStatus(current.status, status)) {
         throw new InvalidStatusTransitionError()
       }
