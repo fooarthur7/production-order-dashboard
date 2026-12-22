@@ -5,7 +5,7 @@ const fetchMock = vi.fn<typeof fetch>()
 const order = {
   id: 7, productName: 'Valve', quantity: 5, dueDate: '2030-01-01',
   createdAt: '2026-12-22T00:00:00Z', updatedAt: '2026-12-22T00:00:00Z',
-  status: 'Pending', isOverdue: false, allowedStatuses: ['In Progress'],
+  status: 'Pending', isOverdue: false, priorityScore: 0, allowedStatuses: ['In Progress'],
 }
 
 beforeEach(() => {
@@ -57,4 +57,9 @@ it('rejects a non-2xx response even if the body is a valid order', async () => {
   await expect(updateOrderStatus(7, 'In Progress', 'Pending')).rejects.toMatchObject({
     status: 409, code: 'INVALID_RESPONSE',
   })
+})
+
+it.each([-1, 101, 1.2, '1', undefined])('rejects invalid priority %s', async priorityScore => {
+  fetchMock.mockResolvedValueOnce(Response.json({ ...order, priorityScore }))
+  await expect(updateOrderStatus(7, 'In Progress', 'Pending')).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
 })

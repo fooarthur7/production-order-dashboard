@@ -18,7 +18,7 @@ function label(status: OrderStatus) {
     <UiButton
       v-for="status in order.allowedStatuses" :key="status" variant="outline" class="px-3 whitespace-nowrap"
       :aria-label="label(status) + ' ' + orderId(order.id)" :aria-disabled="busy"
-      @click="!busy && $emit('change', status, $event)"
+      @click="!busy && $event.detail <= 1 && $emit('change', status, $event)"
     >
       {{ label(status) }}
     </UiButton>

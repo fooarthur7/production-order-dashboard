@@ -11,7 +11,7 @@ it('returns JSON', async () => {
 
 it.each([
   [400, { code: 'VALIDATION_ERROR', message: 'Check the submitted fields.', fields: { quantity: 'Enter a whole number.' } }],
-  [409, { code: 'STATUS_CONFLICT', message: 'The order changed. Refresh and try again.' }],
+  [409, { code: 'STATUS_CONFLICT', message: 'Someone else changed this order. Check its current status.' }],
   [500, { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred.' }],
 ] as const)('preserves the server error for %i', async (status, error) => {
   fetchMock.mockResolvedValueOnce(Response.json({ error }, { status }))

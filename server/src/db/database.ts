@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import Database from 'better-sqlite3'
+import { orderPriority } from '../domain/order-priority.js'
 import { schema } from './schema.js'
 
 export function openDatabase(path: string) {
@@ -8,6 +9,7 @@ export function openDatabase(path: string) {
   const db = new Database(path)
   try {
     db.pragma('journal_mode = WAL')
+    db.function('order_priority', { deterministic: true }, orderPriority)
     db.exec(schema)
     return db
   } catch (error) {

@@ -1,4 +1,4 @@
-import type { NewOrder, Order, OrderList, OrderStatus } from '@/types/order'
+import type { NewOrder, Order, OrderList, OrderSort, OrderStatus } from '@/types/order'
 import { isObject, request } from './http'
 
 const path = '/api/orders'
@@ -11,6 +11,8 @@ function isOrder(value: unknown) {
   return isObject(value) && Number.isInteger(value.id) && typeof value.productName === 'string'
     && Number.isInteger(value.quantity) && typeof value.dueDate === 'string' && isStatus(value.status)
     && typeof value.createdAt === 'string' && typeof value.updatedAt === 'string'
+    && (value.priorityScore === null || (typeof value.priorityScore === 'number'
+      && Number.isInteger(value.priorityScore) && value.priorityScore >= 0 && value.priorityScore <= 100))
     && typeof value.isOverdue === 'boolean'
     && Array.isArray(value.allowedStatuses) && value.allowedStatuses.every(isStatus)
 }
@@ -22,7 +24,7 @@ function isOrderList({ data, meta, summary }: Record<string, unknown>) {
     && [summary.overdue, summary.pending, summary.inProgress, summary.completed].every(Number.isInteger)
 }
 
-export function listOrders(options: { page?: number, pageSize?: number, status?: OrderStatus } = {}) {
+export function listOrders(options: { page?: number, pageSize?: number, status?: OrderStatus, sort?: OrderSort } = {}) {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(options)) {
     if (value !== undefined) params.set(key, String(value))
