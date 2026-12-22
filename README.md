@@ -26,6 +26,8 @@ A dashboard that lets manufacturing managers view, create and update production 
 
 ```text
 client/   Vue single-page application
+  src/    API client, layout, shared components, routes, styles, types and views
+  tests/  Vitest and Vue Test Utils tests with mocked API responses
 server/   REST API, business rules and database access
 docs/     Architecture notes and supporting documentation
 ```
@@ -36,10 +38,14 @@ From the repository root, run `npm run db:seed` to add 30 sample orders to an em
 Use `npm run db:seed -- --count 5000` for a larger dataset.
 To delete existing orders and replace them with samples, run `npm run db:seed -- --reset --count 30`.
 
-## Run the API
+## Run the dashboard
 
-From the repository root, run `npm run dev` for automatic reloads or `npm run build` followed by `npm start` for the compiled server.
+From the repository root, run `npm run dev` to start both the API and the web client with automatic reloads.
+Open http://localhost:5173. To run either process separately, use `npm run dev:api` or `npm run dev:web`.
+Run `npm run build` to build both workspaces. `npm start` runs the compiled API.
 The API defaults to `http://localhost:3000`. Copy `.env.example` to `.env` to override the port, SQLite path or business time zone.
+
+`npm audit` reports moderate issues in test-only dependencies of `@vue/test-utils`.
 
 ## API
 
