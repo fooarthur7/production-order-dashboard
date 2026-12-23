@@ -19,6 +19,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   signOut()
+  localStorage.clear()
 })
 
 async function visit() {
@@ -244,4 +245,80 @@ it.each(['username', 'password', 'body'])('maps server validation for %s', async
   if (name === 'body') expect(app.get('[role=alert]').text()).toBe('Check the submitted fields.')
   else expect(app.get('#' + name + '-error').text()).toBe('First')
   expect(document.activeElement?.id).toBe(name === 'username' ? 'username' : 'password')
+})
+
+const exp = Math.floor(Date.now() / 1000) + 3600
+
+function withClaims(jti: string, expires: unknown = exp) {
+  const payload = btoa(JSON.stringify({ jti, exp: expires, extra: '>>>???' }))
+    .replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+  return { username: 'manager', token: [crypto.randomUUID(), payload, crypto.randomUUID()].join('.') }
+}
+
+it('signs out a cached document with a stale sessionStorage copy on persisted pageshow', async () => {
+  save(withClaims('first'))
+  const app = await visit()
+  fetchMock.mockReturnValueOnce(new Promise<Response>(() => {}))
+  await router.push('/orders')
+  await flushPromises()
+  expect(app.find('#content').exists()).toBe(true)
+  expect(sessionStorage.getItem('orders.session') !== null).toBe(true)
+  localStorage.setItem('orders.ended.first', String(exp))
+  window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/login')
+  expect(session.value === undefined).toBe(true)
+  expect(app.find('#content').exists()).toBe(false)
+  expect(app.find('#session-ended').exists()).toBe(false)
+})
+
+it('records only the ended id and expiry, rejects stale loads and allows a new login', async () => {
+  const first = withClaims('first')
+  save(first)
+  signOut()
+  expect(localStorage.length).toBe(1)
+  expect(localStorage.getItem('orders.ended.first')).toBe(String(exp))
+  const stored = JSON.stringify(localStorage)
+  for (const part of [first.token, ...first.token.split('.')]) expect(stored.includes(part)).toBe(false)
+  sessionStorage.setItem('orders.session', JSON.stringify(first))
+  expect(restore() === undefined).toBe(true)
+  sessionStorage.setItem('orders.session', JSON.stringify(withClaims('other')))
+  expect(restore()?.username).toBe('manager')
+  fetchMock.mockResolvedValueOnce(Response.json({ token: withClaims('next').token, user: { username: 'next' } }))
+  expect(await signIn('next', crypto.randomUUID())).toBe(true)
+  expect(restore()?.username).toBe('next')
+})
+
+it('marks a current 401 and prunes only expired markers', async () => {
+  localStorage.setItem('orders.ended.old', '1')
+  localStorage.setItem('orders.ended.other', String(exp))
+  localStorage.setItem('unrelated', '1')
+  save(withClaims('current'))
+  fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }))
+  await expect(request('/api/orders')).rejects.toMatchObject({ status: 401 })
+  expect(localStorage.getItem('orders.ended.current')).toBe(String(exp))
+  expect(localStorage.getItem('orders.ended.old')).toBeNull()
+  expect(localStorage.getItem('orders.ended.other')).toBe(String(exp))
+  expect(localStorage.getItem('unrelated')).toBe('1')
+})
+
+it('still restores and signs out when localStorage is unavailable', () => {
+  const blocked = () => { throw new Error('blocked') }
+  for (const storage of [null, { getItem: blocked, setItem: blocked }]) {
+    vi.stubGlobal('localStorage', storage)
+    save(withClaims('first'))
+    expect(restore()?.username).toBe('manager')
+    signOut()
+    expect(session.value === undefined).toBe(true)
+    expect(restore() === undefined).toBe(true)
+  }
+})
+
+it('ignores undecodable or incomplete claims', () => {
+  for (const value of [withClaims(' '), withClaims('first', null), { username: 'manager', token: fakeToken() }]) {
+    save(value)
+    expect(restore()?.username).toBe('manager')
+    signOut()
+    expect(localStorage.length).toBe(0)
+  }
 })
