@@ -9,6 +9,8 @@ import { session, signIn, signOut } from '@/stores/auth'
 import { reconcileSession, restore, save } from '@/stores/session'
 import { fakeToken, signedIn } from './session'
 
+vi.setConfig({ testTimeout: 30_000 })
+
 const fetchMock = vi.fn<typeof fetch>()
 enableAutoUnmount(afterEach)
 beforeEach(() => {

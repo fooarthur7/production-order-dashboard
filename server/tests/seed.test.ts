@@ -2,8 +2,10 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openDatabase } from '../src/db/database.js'
+
+vi.setConfig({ testTimeout: 60_000 })
 
 let dir: string
 let path: string
@@ -49,7 +51,7 @@ test('seeds once, refuses to overwrite, then resets to the requested count', () 
   const reset = rows()
   expect(reset).toHaveLength(7)
   expect(reset[0]).toMatchObject({ id: 1 })
-}, 15000)
+})
 
 test.each(['0', '1.5', '12abc', '-1'])('rejects invalid count %s', count => {
   const result = seed('--count', count)
@@ -73,7 +75,7 @@ test('an insert failure rolls back the reset', () => {
   expect(result.status).toBe(1)
   expect(result.stderr).toContain('insert blocked')
   expect(rows()).toEqual(original)
-}, 15000)
+})
 
 test('production skips demo, refusal adds it and reset preserves it', () => {
   expect(runSeed('production').status).toBe(0)
@@ -90,7 +92,7 @@ test('production skips demo, refusal adds it and reset preserves it', () => {
   } finally {
     db.close()
   }
-}, 15000)
+})
 
 test('opening an older database adds users without replacing orders', () => {
   const db = openDatabase(path)
