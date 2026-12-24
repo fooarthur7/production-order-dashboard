@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import type { createOrderService } from '../services/order-service.js'
-import { changeStatusBody, createOrderBody, idParams, listQuery, validate } from './order-schemas.js'
+import { changeStatusBody, createOrderBody, idParams, listQuery } from './order-schemas.js'
+import { validate } from './validate.js'
 
 export function createOrdersRouter(service: ReturnType<typeof createOrderService>, today: () => string) {
   const router = Router()

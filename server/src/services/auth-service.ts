@@ -1,17 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { errors, jwtVerify, SignJWT } from 'jose'
 import { InvalidCredentialsError } from '../domain/auth-errors.js'
-import { verifyPassword } from '../domain/password.js'
+import { dummyPasswordHash, verifyPassword } from '../domain/password.js'
 import type { createUserRepository } from '../repositories/user-repository.js'
 
 const issuer = 'production-orders-api'
 const audience = 'production-orders-dashboard'
-const dummy = ['scrypt', 32768, 8, 3, '0'.repeat(32), '0'.repeat(64)].join('$')
 
 export function createAuthService(users: ReturnType<typeof createUserRepository>, key: Uint8Array) {
   async function login(username: string, password: string) {
     const user = users.find(username)
-    const matches = await verifyPassword(password, user ? user.password_hash : dummy)
+    const matches = await verifyPassword(password, user ? user.passwordHash : dummyPasswordHash)
     if (!user || !matches) throw new InvalidCredentialsError()
 
     const now = Math.floor(Date.now() / 1000)

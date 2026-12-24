@@ -181,22 +181,23 @@ The last command starts sample order 1. Run it a second time and it answers 409,
 - Ten wrong passwords from one IP address within 15 minutes block sign-in from that address until the 15 minutes end. IPv6 addresses are counted in groups (`/56`), because one user can have many. A request in progress also counts until it finishes.
 - In production the API does not start without a `JWT_SECRET` of at least 32 characters, and the seed command does not create the demo account. Without a `JWT_SECRET` in development, restarting the API ends all sessions.
 
-Before real use I would change three things:
+Before real use I would change four things:
 
 - Serve the app over HTTPS and keep the token in an HttpOnly cookie. It is now in `sessionStorage`, which injected scripts could read.
 - Let the server cancel tokens. Signing out now removes the token from the browser, but a copied token works until it expires.
 - Keep the count of wrong passwords in shared storage. It is now in the memory of one process.
+- Tell the API which proxy to trust (`trust proxy` in Express). Behind a web server or load balancer, all users would otherwise share one address and one limit.
 
 ## Testing
 
-Run `npm test`. There are 265 automated tests. GitHub Actions also runs the type check, lint and build on Node.js 22 and 24 for every pull request.
+Run `npm test`. There are 271 automated tests. GitHub Actions also runs the type check, lint and build on Node.js 22 and 24 for every pull request.
 
 | Layer | What is tested | Tools |
 |---|---|---|
 | Business rules | Status changes, priority score, dates, sample data | Vitest |
 | Database | Constraints, paging, sorting, seed command | Vitest with temporary SQLite databases |
 | API (140 server tests with the two rows above) | Creating orders, validation, status codes, conflicts, sign-in, attempt limit | Vitest and Supertest |
-| Web client (125 tests) | Order list, form, filter, sorting, errors and retry, focus, sign-in and sign-out | Vitest, Vue Test Utils and a simulated browser with mocked API responses |
+| Web client (131 tests) | Order list, form, filter, sorting, errors and retry, focus, sign-in and sign-out | Vitest, Vue Test Utils and a simulated browser with mocked API responses |
 
 Before the final merge, these checks were also done in real browsers. Their scripts are not part of this repository.
 
@@ -209,9 +210,9 @@ Before the final merge, these checks were also done in real browsers. Their scri
 | Widths from 320 to 1440 pixels, including the page widths that 200% zoom gives (640 and 720) | Passed |
 | Windows Narrator | Passed, with one [limitation](#known-limitations) |
 
-The last code change fixed a Back button problem after sign-out. After it, all automated tests ran again, but in the browser only the sign-in and sign-out checks were repeated, in Chrome.
+Two small sets of changes came after these checks: a fix for the Back button after sign-out, and improvements from a final review of all the code, such as clearing the New order form after Cancel. All automated tests ran again each time. In the browser, only the affected steps were repeated, in Chrome.
 
-**Not tested:** real phones (only simulated screens), other screen readers such as NVDA, JAWS and VoiceOver, password managers, that last fix in Safari and Firefox, and speed with more than 20 order requests at the same time.
+**Not tested:** real phones (only simulated screens), other screen readers such as NVDA, JAWS and VoiceOver, password managers, those last changes in Safari and Firefox, and speed with more than 20 order requests at the same time.
 
 ## Scaling
 

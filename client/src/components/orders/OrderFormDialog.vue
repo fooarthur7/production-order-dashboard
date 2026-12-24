@@ -18,6 +18,7 @@ const blank = { productName: '', quantity: '', dueDate: '' }
 const draft = reactive({ ...blank })
 const errors = ref<FieldErrors>({})
 const message = ref('')
+let keepDraft = false
 const fields = [
   { name: 'productName', label: 'Product name', type: 'text' },
   { name: 'quantity', label: 'Quantity', type: 'number' },
@@ -27,6 +28,12 @@ const fields = [
 function setOpen(value: boolean) {
   if (saving.value) return
   if (value) emit('start')
+  else if (keepDraft) keepDraft = false
+  else {
+    Object.assign(draft, blank)
+    errors.value = {}
+    message.value = ''
+  }
   open.value = value
 }
 
@@ -36,6 +43,7 @@ async function submit() {
   if (saving.value) return
   const input = { ...draft, productName: draft.productName.trim(), quantity: Number(draft.quantity) }
   message.value = ''
+  keepDraft = false
   errors.value = validateOrder(input)
   if (!Object.keys(errors.value).length) {
     saving.value = true
@@ -48,6 +56,7 @@ async function submit() {
       return
     } catch (cause) {
       if (unknownResult(cause)) {
+        keepDraft = true
         message.value = 'The order may already have been saved. Check the list before trying again.'
       } else if (cause instanceof ApiError) {
         errors.value = cause.fields ?? {}

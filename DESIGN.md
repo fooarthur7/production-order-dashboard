@@ -84,7 +84,7 @@ Rules: status is always written in words; colour only supports it. Overdue adds 
 | Button | TailAdmin `ui/button` | Variants used: default, outline, ghost. Focus is a solid 3px brand-500 outline with a 2px offset (the template's 20% ring is too faint). Default and ghost have a transparent 1px border, which becomes visible in Windows high contrast mode |
 | Badge | TailAdmin `ui/badge` | Fully round. Light variant only, without the coloured text shadow (it blurs small text) |
 | Table | TailAdmin `ui/table` | Becomes stacked cards below 768px. Priority is right-aligned with `tabular-nums` and has no colour of its own, because red is kept for overdue; no score shows "–" and says "No priority" to screen readers |
-| Dialog | TailAdmin `ui/dialog` on Reka UI | New order form and mobile navigation |
+| Dialog | TailAdmin `ui/dialog` on Reka UI | New order form and mobile navigation. Cancel and Escape discard what was typed in New order. When the order may already have been saved, the first close keeps the input, so the user can check the list and try again. The next close discards it |
 | Sign-in card | New | Card, Input, Label, Field error and Button as above. A failed sign-in shows an error-50 block with error-700 text and radius-xl; an ended session shows one line of body text |
 | Input, Label, Field error | TailAdmin `ui/input`, `ui/label` | Error text is linked with `aria-describedby` |
 | Select | New | Native `select` that looks like Input: 40px high, gray-500 border, radius-lg. Used for "Sort by" with a visible label |

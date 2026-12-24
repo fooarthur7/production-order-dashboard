@@ -6,7 +6,7 @@ import type { Order, OrderStatus } from '@/types/order'
 import StatusActions from './StatusActions.vue'
 
 defineProps<{ orders: Order[], changing: Set<number> }>()
-defineEmits<{ change: [order: Order, status: OrderStatus, event: MouseEvent] }>()
+defineEmits<{ change: [order: Order, status: OrderStatus] }>()
 const colors = { Pending: 'warning', 'In Progress': 'primary', Completed: 'success' } as const
 const columns = ['Order ID', 'Product name', 'Quantity', 'Status', 'Due date', 'Priority', 'Update status']
 </script>
@@ -56,7 +56,7 @@ const columns = ['Order ID', 'Product name', 'Quantity', 'Status', 'Due date', '
         <td role="cell" class="col-span-2">
           <span class="mb-1 block text-theme-xs font-medium text-gray-500 md:hidden">Update status</span>
           <StatusActions :order="order" :busy="changing.has(order.id)"
-            @change="(status, event) => $emit('change', order, status, event)" />
+            @change="$emit('change', order, $event)" />
         </td>
       </tr>
     </tbody>

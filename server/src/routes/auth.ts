@@ -1,7 +1,7 @@
 import { type Request, Router } from 'express'
 import { z } from 'zod'
 import type { createAuthService } from '../services/auth-service.js'
-import { validate } from './order-schemas.js'
+import { validate } from './validate.js'
 
 const body = z.strictObject({
   username: z.string('Enter your username.').trim().min(1, 'Enter your username.')
