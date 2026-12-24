@@ -264,6 +264,27 @@ it('shows server field errors in form order, and general errors inside the dialo
   expect(get('form [role=alert]').textContent).toBe(error.message)
 })
 
+it.each(['Cancel', 'Escape'])('discards the draft and errors on %s', async action => {
+  await openForm()
+  if (action === 'Cancel') {
+    fill('Valve', '0')
+    await click('Create order')
+    expect(fieldError('quantity')).toContain('whole number')
+    await click('Cancel')
+  } else {
+    fill()
+    fetchMock.mockResolvedValueOnce(failure(400, 'Check your order.'))
+    await click('Create order')
+    expect(get('form [role=alert]').textContent).toBe('Check your order.')
+    get('[role=dialog]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  }
+  await vi.waitFor(() => expect(document.querySelector('form')).toBeNull())
+  await click('New order')
+  expect(Array.from(document.querySelectorAll('input'), el => el.value)).toEqual(['', '', ''])
+  expect(document.querySelector('[aria-invalid="true"]')).toBeNull()
+  expect(get('form [role=alert]').textContent).toBe('')
+})
+
 it('submits once, prevents dismissal while saving, clears on success and restores focus', async () => {
   const trigger = await openForm()
   const name = '😀'.repeat(120)
@@ -304,6 +325,42 @@ it.each(['offline', '5xx', 'unreadable'])('keeps input and reloads behind the di
   await vi.waitFor(() => expect(document.querySelector('form')).toBeNull())
   await click('New order')
   expect(Array.from(document.querySelectorAll('input'), el => el.value)).toEqual(['Valve', '1', '2099-12-31'])
+})
+
+async function submitWithUnknownResult() {
+  await openForm()
+  fill()
+  fetchMock.mockResolvedValueOnce(failure()).mockResolvedValueOnce(list())
+  await click('Create order')
+  expect(get('form [role=alert]').textContent).toContain('may already have been saved')
+}
+
+async function cancelAndReopen() {
+  await click('Cancel')
+  await vi.waitFor(() => expect(document.querySelector('form')).toBeNull())
+  await click('New order')
+}
+
+it('keeps the draft and warning for only one close after an unknown result', async () => {
+  await submitWithUnknownResult()
+  get('[role=dialog]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  await vi.waitFor(() => expect(document.querySelector('form')).toBeNull())
+  await click('New order')
+  expect(Array.from(document.querySelectorAll('input'), el => el.value)).toEqual(['Valve', '1', '2099-12-31'])
+  expect(get('form [role=alert]').textContent).toContain('may already have been saved')
+  await cancelAndReopen()
+  expect(Array.from(document.querySelectorAll('input'), el => el.value)).toEqual(['', '', ''])
+  expect(get('form [role=alert]').textContent).toBe('')
+})
+
+it('discards the draft when a retry returns 400 after an unknown result', async () => {
+  await submitWithUnknownResult()
+  fetchMock.mockResolvedValueOnce(failure(400, 'Check your order.'))
+  await click('Create order')
+  expect(get('form [role=alert]').textContent).toBe('Check your order.')
+  await cancelAndReopen()
+  expect(Array.from(document.querySelectorAll('input'), el => el.value)).toEqual(['', '', ''])
+  expect(get('form [role=alert]').textContent).toBe('')
 })
 
 function failure(status = 500, message = 'Unavailable.') {

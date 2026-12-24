@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { ORDER_STATUSES } from '../domain/order.js'
-import { ApiError } from '../errors.js'
 
 const status = z.enum(ORDER_STATUSES, 'Choose Pending, In Progress or Completed.')
 
@@ -31,21 +30,4 @@ export function createOrderBody(today: string) {
     dueDate: z.iso.date('Enter a valid date in YYYY-MM-DD format.')
       .refine(value => value >= today, 'Choose today or a later date.'),
   })
-}
-
-export function validate<T>(schema: z.ZodType<T>, input: unknown): T {
-  const result = schema.safeParse(input)
-  if (result.success) return result.data
-
-  const fields: Record<string, string> = Object.create(null)
-  for (const issue of result.error.issues) {
-    if (issue.code === 'unrecognized_keys') {
-      for (const key of issue.keys) fields[key] = 'Unknown field.'
-    } else if (issue.path.length) {
-      fields[String(issue.path[0])] ??= issue.message
-    } else {
-      fields.body = 'Send a JSON object.'
-    }
-  }
-  throw new ApiError(400, 'VALIDATION_ERROR', 'Check the submitted fields.', fields)
 }

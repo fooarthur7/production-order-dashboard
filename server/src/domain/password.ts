@@ -2,6 +2,8 @@ import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 
 const parameters = { N: 32768, r: 8, p: 3 }
 
+export const dummyPasswordHash = ['scrypt', parameters.N, parameters.r, parameters.p, '0'.repeat(32), '0'.repeat(64)].join('$')
+
 function derive(password: string, salt: Buffer, options: typeof parameters) {
   return new Promise<Buffer>((resolve, reject) => {
     scrypt(password, salt, 32, { ...options, maxmem: 64 * 1024 * 1024 },

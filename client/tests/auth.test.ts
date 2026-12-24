@@ -31,6 +31,18 @@ async function visit() {
   return app
 }
 
+it('sends the sign-in request as JSON', async () => {
+  const username = 'manager'
+  const password = crypto.randomUUID()
+  fetchMock.mockResolvedValueOnce(Response.json({ token: fakeToken(), user: { username } }))
+  await signIn(username, password)
+  const [url, init] = fetchMock.mock.calls[0]
+  expect(url).toBe('/api/auth/login')
+  expect(init?.method).toBe('POST')
+  expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json')
+  expect(JSON.parse(String(init?.body))).toEqual({ username, password })
+})
+
 it('restores valid sessions and tolerates broken or blocked storage', () => {
   signedIn()
   expect(restore()?.username).toBe('manager')

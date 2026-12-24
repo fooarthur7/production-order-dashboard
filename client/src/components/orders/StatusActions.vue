@@ -4,7 +4,7 @@ import { orderId } from '@/lib/order-format'
 import type { Order, OrderStatus } from '@/types/order'
 
 const props = defineProps<{ order: Order, busy: boolean }>()
-defineEmits<{ change: [status: OrderStatus, event: MouseEvent] }>()
+defineEmits<{ change: [status: OrderStatus] }>()
 
 function label(status: OrderStatus) {
   if (status === 'Pending') return 'Back to pending'
@@ -18,7 +18,7 @@ function label(status: OrderStatus) {
     <UiButton
       v-for="status in order.allowedStatuses" :key="status" variant="outline" class="px-3 whitespace-nowrap"
       :aria-label="label(status) + ' ' + orderId(order.id)" :aria-disabled="busy"
-      @click="!busy && $event.detail <= 1 && $emit('change', status, $event)"
+      @click="!busy && $event.detail <= 1 && $emit('change', status)"
     >
       {{ label(status) }}
     </UiButton>

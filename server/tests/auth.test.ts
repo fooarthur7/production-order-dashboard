@@ -122,6 +122,7 @@ test('ten failures block further work, successes are free', async () => {
     await attempt().send({ ...credentials, username: 'unknown' }).expect(401)
   }
   const response = await attempt().send(credentials).expect(429).expect('Retry-After', /^\d+$/)
+  expect(response.headers['ratelimit-policy']).toBe('10;w=900')
   expect(response.body.error.code).toBe('TOO_MANY_ATTEMPTS')
   expect(verify.mock.calls.length).toBe(11)
 })
