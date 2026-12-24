@@ -15,17 +15,18 @@ These files hold the longer prompts and outputs behind the [AI Usage Log](../../
 | [task-8.md](task-8.md) | Documentation |
 | [final-review.md](final-review.md) | Review of all the code before submission, and the improvements after it |
 
-The last checks before submission are described only in the main README.
+The last checks before submission and the iPhone check are described only in the main README.
 
 ## Who did what
 
 | Who | Work |
 |---|---|
 | Me | Scope and product decisions. I approved each plan before work started, and each result, pull request and merge |
-| Claude Code (Claude Opus 5.5, then Claude Opus 5.6) | Requirements notes, plans, `DESIGN.md`, prompts for Codex, test runs, browser checks and documentation |
+| Claude Code (Claude Opus 5.5, then Claude Opus 5.6) | Requirements notes, plans, `DESIGN.md`, prompts for Codex, test runs, browser checks, documentation and one style line after the iPhone check |
 | Claude Code reviewer (Claude Fable 5.2, new session each time) | Independent reviews in tasks 1 to 3, of sign-in in task 7, of all the code and the improvements before submission, and of the last AI records |
-| OpenAI Codex (gpt-6.3-astra) | All application code and automated tests. Medium reasoning effort in tasks 1 to 4, low from task 5 |
+| OpenAI Codex (gpt-6.3-astra) | All application code and automated tests, except that style line. Medium reasoning effort in tasks 1 to 4, low from task 5 |
 | OpenAI Codex (gpt-6.3-astra, high effort, new read-only process each time) | Independent reviews in tasks 4 to 6 and of the task 8 documents |
+| ChatGPT Skydive | One run through the main steps in Safari on a Mac |
 
 ## Choices in question boxes
 

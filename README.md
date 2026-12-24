@@ -205,14 +205,17 @@ Before the final merge, these checks were also done in real browsers. Their scri
 |---|---|
 | Speed with 5,000 orders | Slowest of 60 runs for each of 18 kinds of request: 11.4 ms. Slowest of 20 requests at the same time: 109 ms. Measured on one Windows PC |
 | Main steps in Chrome, Edge, Firefox 159, Safari 27.2 and WebKit 27.2 | Passed after fixes |
+| Main steps on one iPhone in Safari, upright and sideways | One problem found and fixed: the date field was wider than the form |
 | Only the keyboard | Passed |
 | Accessibility rules with axe-core | No problems found |
 | Widths from 320 to 1440 pixels, including the page widths that 200% zoom gives (640 and 720) | Passed |
 | Windows Narrator | Passed, with one [limitation](#known-limitations) |
 
-Two small sets of changes came after these checks: a fix for the Back button after sign-out, and improvements from a final review of all the code, such as clearing the New order form after Cancel. All automated tests ran again each time. In the browser, only the affected steps were repeated, in Chrome.
+Two small sets of changes came after these checks: a fix for the Back button after sign-out, and improvements from a final review of all the code, such as clearing the New order form after Cancel. All automated tests ran again each time. In the browser, only the affected steps were repeated, in Chrome. The Back button and Cancel steps were later repeated in Safari on a Mac.
 
-**Not tested:** real phones (only simulated screens), other screen readers such as NVDA, JAWS and VoiceOver, password managers, those last changes in Safari and Firefox, and speed with more than 20 order requests at the same time.
+The fix for the date field came last. All automated tests ran again, and I checked the field on the same iPhone.
+
+**Not tested:** Android phones and other iPhones (only simulated screens), other screen readers such as NVDA, JAWS and VoiceOver, password managers, those last changes in Firefox, and speed with more than 20 order requests at the same time.
 
 ## Scaling
 
@@ -266,7 +269,8 @@ I used AI for most of this project. I decided the scope and the product rules, a
 | Tool | Used for |
 |---|---|
 | Claude Code (Claude Opus 5.5, then Opus 5.6) | Requirements, plans, design rules, browser checks and documentation |
-| OpenAI Codex (gpt-6.3-astra) | All application code and automated tests |
+| OpenAI Codex (gpt-6.3-astra) | All application code and automated tests, except one style line that Claude wrote ([iPhone check](#iphone-check-2026-12-24)) |
+| ChatGPT Skydive | One run through the main steps in Safari |
 | Separate reviewers (Claude Fable 5.2 or a new Codex process) | Independent reviews of each part, and of all the code before submission |
 
 The development tasks followed the same steps: Claude wrote a plan, I approved it, Codex wrote the code, a reviewer who had not seen the work checked it, and I approved the result. That is why many of my prompts are short.
@@ -370,3 +374,11 @@ My prompts are in Chinese and are quoted as I wrote them, with a translation. **
 **Output:** a plan by Claude, the last AI usage records, a search of all files and commits for private information, and a comparison with the task text. A new Claude reviewer compared the new records with the original ones, because Codex had run out of quota.
 
 **How it was used:** the reviewer found file names that GitHub would show wrongly, and that its own review was not mentioned yet. Claude corrected both. I also had advice about how to explain the project removed from the published reviews; the findings are complete. I left out a hosted demo and a video, so that the time went into checking what is already here.
+
+### iPhone check (2026-12-24)
+
+**Prompts:** 这部分可以交给codex的skydive执行吗 (*Can Codex's Skydive do this part?*) · duedate的格子超出界面了，其他正常，没有问题 (*The due date field goes past the edge; everything else is fine*) · 正常了 (*It is fine now*)
+
+**Output:** Skydive, a tool that operates the computer, went through ten steps in Safari on my Mac and reported no problems. Later, Claude found why the date field was too wide on the iPhone: Safari there adds the padding and border to the width of its own date field. One style line in `UiInput.vue` fixes it.
+
+**How I used it:** I also went through the steps on the computer myself, and then on my own iPhone. That is where I found the date field, which the simulated phone screens had not shown. Codex had run out of quota, so Claude wrote the line. No separate reviewer checked this small change; I checked it on the iPhone.
