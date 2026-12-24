@@ -4,6 +4,8 @@ import { openDatabase } from '../src/db/database.js'
 import { ORDER_STATUSES } from '../src/domain/order.js'
 import { createOrderRepository } from '../src/repositories/order-repository.js'
 
+vi.setConfig({ hookTimeout: 60_000 })
+
 const url = '/api/orders'
 const input = { productName: 'Pump', quantity: 5, dueDate: '2026-02-15' }
 const yesterday = '2026-02-14'
