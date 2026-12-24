@@ -261,13 +261,13 @@ The task left these points open:
 
 ## AI Usage Log
 
-I used AI for most of this project. I decided the scope and the product rules, and I approved every plan before work started. In tasks 1 to 7 I also approved each result and merge. I did not write the code by hand.
+I used AI for most of this project. I decided the scope and the product rules, and I approved every plan before work started and every result before it was merged. I did not write the code by hand.
 
 | Tool | Used for |
 |---|---|
 | Claude Code (Claude Opus 5.5, then Opus 5.6) | Requirements, plans, design rules, browser checks and documentation |
 | OpenAI Codex (gpt-6.3-astra) | All application code and automated tests |
-| Separate reviewers (Claude Fable 5.2 or a new Codex process) | Independent reviews of each part |
+| Separate reviewers (Claude Fable 5.2 or a new Codex process) | Independent reviews of each part, and of all the code before submission |
 
 The development tasks followed the same steps: Claude wrote a plan, I approved it, Codex wrote the code, a reviewer who had not seen the work checked it, and I approved the result. That is why many of my prompts are short.
 
@@ -351,6 +351,22 @@ My prompts are in Chinese and are quoted as I wrote them, with a translation. **
 
 **Prompts:** I chose “先写方案” (*Write the plan first*) in a question box, so Claude wrote a plan for the documents. My answer to the plan was: 任务8的方案暂时没有问题，但需要先完成测试后并没有问题才可以进行文档整理 (*The plan for task 8 is fine for now, but finish the tests without problems before writing the documentation*).
 
-**Output:** this README, the architecture document and the AI usage records, written by Claude.
+**Output:** this README, the architecture document and the AI usage records, written by Claude. [Records](docs/ai-usage/task-8.md)
 
-**How it was used:** I approved the plan on the condition above, so the writing started after task 7 was merged. A new Codex process then compared the documents with the code and the original records. It found 12 points, for example statements that promised more than the code does and prompts without a translation. Claude then corrected the documents, and a second new Codex process checked the corrections.
+**How I used it:** I approved the plan on the condition above, so the writing started after task 7 was merged. A new Codex process then compared the documents with the code and the original records. It found 12 points, for example statements that promised more than the code does and prompts without a translation. Claude corrected the documents, and a second new Codex process checked the corrections. I also agreed to longer time limits for four tests that ran out of time on a busy computer.
+
+### Final code review (2026-12-24)
+
+**Prompt:** 今天就开始 (*Start today*). The later choices were made in question boxes. [Records](docs/ai-usage/final-review.md)
+
+**Output:** two reports by new Claude reviewers who read all the code, one for the server and one for the client. Both passed.
+
+**How I used it:** nothing had to be fixed, but I chose to make all eleven suggested improvements. Two important checks had been missing: no test noticed a wrong address in the sign-in request or a shorter time window for the attempt limit. I also decided that Cancel clears the New order form. Codex made the changes, and a third new reviewer checked the first round.
+
+### Task 9: final checks (2026-12-24)
+
+**Prompts:** I chose “现在写方案” (*Write the plan now*), “同意，开始” (*Agreed, start*) and “全文公开” (*Publish the full text*, about the two code review reports) in question boxes.
+
+**Output:** a plan by Claude, the last AI usage records, a search of all files and commits for private information, and a comparison with the task text. A new Claude reviewer compared the new records with the original ones, because Codex had run out of quota.
+
+**How it was used:** the reviewer found file names that GitHub would show wrongly, and that its own review was not mentioned yet. Claude corrected both. I also had advice about how to explain the project removed from the published reviews; the findings are complete. I left out a hosted demo and a video, so that the time went into checking what is already here.
