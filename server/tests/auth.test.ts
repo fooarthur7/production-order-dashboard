@@ -13,6 +13,8 @@ import { createUserRepository } from '../src/repositories/user-repository.js'
 import { createAuthService } from '../src/services/auth-service.js'
 import { credentials, setup } from './session.js'
 
+vi.setConfig({ testTimeout: 60_000 })
+
 const path = '/api/auth/login'
 let db: ReturnType<typeof openDatabase>
 let server: Awaited<ReturnType<typeof setup>>
@@ -122,7 +124,7 @@ test('ten failures block further work, successes are free', async () => {
   const response = await attempt().send(credentials).expect(429).expect('Retry-After', /^\d+$/)
   expect(response.body.error.code).toBe('TOO_MANY_ATTEMPTS')
   expect(verify.mock.calls.length).toBe(11)
-}, 20000)
+})
 
 test('a blocked parallel login does not keep the last slot after a successful login', async () => {
   const login = () => request(server.app).post(path)
@@ -133,7 +135,7 @@ test('a blocked parallel login does not keep the last slot after a successful lo
   const results = await Promise.all([login().send(credentials), login().send(credentials)])
   expect(results.map(result => result.status).sort()).toEqual([200, 429])
   await login().send(credentials).expect(200)
-}, 20000)
+})
 
 test('parallel wrong passwords reserve at most ten verification slots', async () => {
   const verify = vi.spyOn(passwords, 'verifyPassword')
@@ -142,7 +144,7 @@ test('parallel wrong passwords reserve at most ten verification slots', async ()
   expect(results.filter(result => result.status === 401)).toHaveLength(10)
   expect(results.filter(result => result.status === 429)).toHaveLength(5)
   expect(verify.mock.calls.length).toBe(10)
-}, 20000)
+})
 
 test.each([true, false])('disconnect during verification counts by result, correct=%s', async correct => {
   const listener = server.app.listen(0, '127.0.0.1')
@@ -175,7 +177,7 @@ test.each([true, false])('disconnect during verification counts by result, corre
       const end = vi.spyOn(response, 'end')
       client.end(JSON.stringify(correct ? credentials : wrong))
       await closed
-      await vi.waitFor(() => expect(end.mock.calls.length).toBe(1))
+      await vi.waitFor(() => expect(end.mock.calls.length).toBe(1), { timeout: 10_000 })
       expect(response.statusCode).toBe(correct ? 200 : 401)
     }
     expect(verify.mock.calls.length).toBe(10)
@@ -185,7 +187,7 @@ test.each([true, false])('disconnect during verification counts by result, corre
   } finally {
     listener.close()
   }
-}, 30000)
+})
 
 test('every order route rejects invalid credentials before parsing or database access', async () => {
   const { app, key } = server

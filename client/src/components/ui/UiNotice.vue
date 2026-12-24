@@ -7,7 +7,7 @@ defineEmits<{ close: [] }>()
 
 <template>
   <div :class="notice
-    ? ['fixed inset-x-4 max-md:bottom-4 md:top-4 ml-auto flex max-w-dialog text-theme-sm items-center justify-between gap-3 rounded-xl p-4 shadow-theme-lg',
+    ? ['fixed inset-x-4 max-md:bottom-4 md:top-4 md:right-48 md:left-28 ml-auto flex max-w-dialog text-theme-sm items-center justify-between gap-3 rounded-xl p-4 shadow-theme-lg',
        notice.variant === 'success' ? 'bg-success-50 text-success-700' : 'bg-error-50 text-error-700']
     : 'sr-only'">
     <div class="min-w-0 wrap-anywhere">

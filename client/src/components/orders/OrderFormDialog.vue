@@ -75,6 +75,7 @@ async function submit() {
         <UiInput
           :id="name" v-model="draft[name]" :name="name" :type="type" :readonly="saving"
           :min="type === 'date' ? today() : undefined"
+          :max="type === 'date' ? '9999-12-31' : undefined"
           :aria-invalid="Boolean(errors[name])" :aria-describedby="errors[name] ? name + '-error' : undefined"
         />
         <p v-if="errors[name]" :id="name + '-error'" class="text-theme-xs text-error-700">{{ errors[name] }}</p>
